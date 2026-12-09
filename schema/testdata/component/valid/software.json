@@ -1,0 +1,16 @@
+{
+  "kind": "component",
+  "type": "software",
+  "hostname": "web01.example.test",
+  "product": "Apache Software Foundation Apache HTTP Server",
+  "version": "2.4.54",
+  "cpe": "cpe:/a:apache:http_server",
+  "path": "http://web01.example.test/",
+  "port": 80,
+  "protocol": "tcp",
+  "backported": true,
+  "package": {
+    "manager": "dpkg",
+    "architecture": "amd64"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "observation",
+  "scanner": "nessus",
+  "check_id": "1",
+  "title": "t",
+  "target": {
+    "host": "h",
+    "x-scanner-field": {
+      "ports": [
+        1,
+        2
+      ]
+    }
+  },
+  "x-extra": true
+}

@@ -1,0 +1,19 @@
+{
+  "kind": "observation",
+  "scanner": "nessus",
+  "check_id": "900001",
+  "title": "Tomcat Missing Update",
+  "severity": "critical",
+  "target": {
+    "host": "web01.example.test",
+    "ip": "192.0.2.10",
+    "port": 8080,
+    "protocol": "tcp"
+  },
+  "product": {
+    "name": "Apache Software Foundation Tomcat",
+    "version": "8.5.62",
+    "cpe": "cpe:/a:apache:tomcat",
+    "fixed_version": "8.5.94"
+  }
+}

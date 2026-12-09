@@ -1,0 +1,6 @@
+{
+  "kind": "service",
+  "hostname": "h",
+  "port": 22,
+  "protocol": "sctp"
+}

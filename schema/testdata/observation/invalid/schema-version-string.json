@@ -1,0 +1,10 @@
+{
+  "kind": "observation",
+  "schema_version": "1",
+  "scanner": "nessus",
+  "check_id": "1",
+  "title": "t",
+  "target": {
+    "host": "h"
+  }
+}

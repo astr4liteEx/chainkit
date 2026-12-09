@@ -1,0 +1,7 @@
+{
+  "kind": "component",
+  "schema_version": 2,
+  "type": "software",
+  "hostname": "h",
+  "product": "p"
+}

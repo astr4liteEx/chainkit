@@ -1,0 +1,9 @@
+{
+  "kind": "problem",
+  "scanner": "nessus",
+  "check_id": "1",
+  "title": "t",
+  "target": {
+    "host": "h"
+  }
+}

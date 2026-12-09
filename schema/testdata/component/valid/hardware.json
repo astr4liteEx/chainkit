@@ -1,0 +1,8 @@
+{
+  "kind": "component",
+  "type": "hardware",
+  "hostname": "web01.example.test",
+  "manufacturer": "Example Computer Corp.",
+  "model": "RackServer R100",
+  "virtual": false
+}

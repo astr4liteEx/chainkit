@@ -1,0 +1,7 @@
+{
+  "kind": "service",
+  "schema_version": 2,
+  "hostname": "h",
+  "port": 22,
+  "protocol": "tcp"
+}

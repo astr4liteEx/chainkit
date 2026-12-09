@@ -1,0 +1,8 @@
+{
+  "kind": "observation",
+  "scanner": "nessus",
+  "check_id": "1",
+  "target": {
+    "host": "h"
+  }
+}

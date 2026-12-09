@@ -1,0 +1,19 @@
+{
+  "kind": "observation",
+  "schema_version": 1,
+  "scanner": "nessus",
+  "check_id": "57582",
+  "title": "SSL Self-Signed Certificate",
+  "severity": "medium",
+  "target": {
+    "host": "192.0.2.10",
+    "ip": "192.0.2.10",
+    "port": 3389,
+    "protocol": "tcp"
+  },
+  "cvss": {
+    "score": 6.5,
+    "vector": "CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:N"
+  },
+  "observed_at": "2026-12-09T01:02:03Z"
+}

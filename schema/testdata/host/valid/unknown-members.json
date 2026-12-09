@@ -1,0 +1,7 @@
+{
+  "kind": "host",
+  "hostname": "h",
+  "x-extra": {
+    "keep": true
+  }
+}

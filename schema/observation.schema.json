@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/astr4liteEx/chainkit/schema/observation.schema.json",
+  "title": "chainkit observation record",
+  "description": "One scanner check that fired on one target, in a scanner-neutral shape. The scanner's lossless record is a separate kind.",
+  "type": "object",
+  "properties": {
+    "kind": {"const": "observation"},
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the observation kind; absent means 1."
+    },
+    "scanner": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "The scanner that observed it, lowercase; not the name of our tool."
+    },
+    "check_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The scanner's stable check ID, always a string, such as a Nessus plugin ID or a nuclei template ID."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The check's name for people; never match on it."
+    },
+    "target": {"$ref": "#/$defs/target"},
+    "severity": {"enum": ["critical", "high", "medium", "low", "info"]},
+    "cve": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true,
+      "description": "CVE IDs the check reports."
+    },
+    "cwe": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true,
+      "description": "CWE IDs the check reports."
+    },
+    "cvss": {"$ref": "#/$defs/cvss"},
+    "product": {"$ref": "#/$defs/product"},
+    "evidence": {
+      "type": "string",
+      "description": "What the scanner saw, as text. Off by default in scanner output because it can be large or hold secrets."
+    },
+    "observed_at": {"type": "string", "format": "date-time"}
+  },
+  "required": ["kind", "scanner", "check_id", "title", "target"],
+  "additionalProperties": true,
+  "$defs": {
+    "target": {
+      "type": "object",
+      "description": "Where the check fired.",
+      "properties": {
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Best name: FQDN, else IP, else the scanner's name for it."
+        },
+        "ip": {"type": "string", "minLength": 1},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "protocol": {"enum": ["tcp", "udp"]},
+        "url": {"type": "string", "minLength": 1}
+      },
+      "required": ["host"],
+      "additionalProperties": true
+    },
+    "cvss": {
+      "type": "object",
+      "properties": {
+        "score": {"type": "number", "minimum": 0, "maximum": 10},
+        "vector": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": true
+    },
+    "product": {
+      "type": "object",
+      "description": "The product a scanner claim is about, when the check names one. Optional, so ordinary check results stay unchanged.",
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "cpe": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1},
+        "fixed_version": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": true
+    }
+  }
+}

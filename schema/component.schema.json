@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/astr4liteEx/chainkit/schema/component.schema.json",
+  "title": "chainkit component record",
+  "description": "One operating system, hardware device or piece of software a scanner found on a host. Inventory IDs, assessments and hand-edit tracking are not part of it.",
+  "type": "object",
+  "properties": {
+    "kind": {"const": "component"},
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the component kind; absent means 1."
+    },
+    "type": {
+      "enum": ["os", "hardware", "software"],
+      "description": "A device is represented as hardware."
+    },
+    "hostname": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253,
+      "description": "The host's best name, when known."
+    },
+    "ip": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The host's address, when known."
+    },
+    "manufacturer": {"type": "string", "minLength": 1},
+    "model": {"type": "string", "minLength": 1},
+    "virtual": {"type": "boolean"},
+    "product": {"type": "string", "minLength": 1},
+    "version": {"type": "string", "minLength": 1},
+    "edition": {"type": "string", "minLength": 1},
+    "build": {"type": "string", "minLength": 1},
+    "cpe": {"type": "string", "minLength": 1},
+    "product_id": {"type": "string", "minLength": 1},
+    "release": {"type": "string", "minLength": 1},
+    "backported": {"type": "boolean"},
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Where the software is installed or was found."
+    },
+    "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+    "protocol": {"enum": ["tcp", "udp"]},
+    "package": {"$ref": "#/$defs/package"},
+    "detected": {
+      "type": "string",
+      "minLength": 1,
+      "description": "How the scanner recognised an operating system."
+    },
+    "candidates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    },
+    "confidence": {"type": "integer", "minimum": 0, "maximum": 100},
+    "scanner": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "The scanner that observed it, when it came from one."
+    },
+    "observed_at": {"type": "string", "format": "date-time"}
+  },
+  "required": ["kind", "type"],
+  "allOf": [
+    {
+      "anyOf": [
+        {"required": ["hostname"]},
+        {"required": ["ip"]}
+      ]
+    },
+    {
+      "anyOf": [
+        {"required": ["product"]},
+        {"required": ["manufacturer"]},
+        {"required": ["model"]},
+        {"required": ["cpe"]},
+        {"required": ["product_id"]}
+      ]
+    }
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "package": {
+      "type": "object",
+      "properties": {
+        "manager": {"type": "string", "minLength": 1},
+        "architecture": {"type": "string", "minLength": 1}
+      },
+      "required": ["manager"],
+      "additionalProperties": true
+    }
+  }
+}

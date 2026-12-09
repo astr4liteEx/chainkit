@@ -1,0 +1,14 @@
+{
+  "kind": "component",
+  "schema_version": 1,
+  "type": "os",
+  "hostname": "web01.example.test",
+  "ip": "192.0.2.10",
+  "product": "Debian",
+  "version": "11.6",
+  "cpe": "cpe:/o:debian:debian_linux",
+  "detected": "Linux Kernel 5.10.0-21-amd64 on Debian 11.6",
+  "confidence": 100,
+  "scanner": "nessus",
+  "observed_at": "2026-12-09T01:02:03Z"
+}

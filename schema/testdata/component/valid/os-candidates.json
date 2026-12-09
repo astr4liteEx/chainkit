@@ -1,0 +1,10 @@
+{
+  "kind": "component",
+  "type": "os",
+  "ip": "192.0.2.10",
+  "product": "Linux",
+  "candidates": [
+    "Linux 5.10",
+    "Debian 11.6"
+  ]
+}

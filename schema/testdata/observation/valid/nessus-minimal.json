@@ -1,0 +1,9 @@
+{
+  "kind": "observation",
+  "scanner": "nessus",
+  "check_id": "10180",
+  "title": "Ping the remote host",
+  "target": {
+    "host": "192.0.2.10"
+  }
+}

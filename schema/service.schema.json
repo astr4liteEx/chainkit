@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/astr4liteEx/chainkit/schema/service.schema.json",
+  "title": "chainkit service record",
+  "description": "One service a scanner found on a host. Inventory IDs and hand-edit tracking are not part of it.",
+  "type": "object",
+  "properties": {
+    "kind": {"const": "service"},
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Version of the service kind; absent means 1."
+    },
+    "hostname": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253,
+      "description": "The host's best name, when known."
+    },
+    "ip": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The host's address, when known."
+    },
+    "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+    "protocol": {"enum": ["tcp", "udp"]},
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The service name the scanner reported, such as ssh or www."
+    },
+    "product": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The product or server banner, when known."
+    },
+    "version": {"type": "string", "minLength": 1},
+    "scanner": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "The scanner that observed it, when it came from one."
+    },
+    "observed_at": {"type": "string", "format": "date-time"}
+  },
+  "required": ["kind", "port", "protocol"],
+  "anyOf": [
+    {"required": ["hostname"]},
+    {"required": ["ip"]}
+  ],
+  "additionalProperties": true
+}

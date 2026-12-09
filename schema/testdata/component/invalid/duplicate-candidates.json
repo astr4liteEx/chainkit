@@ -1,0 +1,10 @@
+{
+  "kind": "component",
+  "type": "os",
+  "hostname": "h",
+  "product": "p",
+  "candidates": [
+    "Linux",
+    "Linux"
+  ]
+}

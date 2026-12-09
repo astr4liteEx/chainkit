@@ -1,0 +1,9 @@
+{
+  "kind": "component",
+  "type": "software",
+  "hostname": "h",
+  "product": "p",
+  "package": {
+    "architecture": "amd64"
+  }
+}

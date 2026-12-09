@@ -1,0 +1,12 @@
+{
+  "kind": "observation",
+  "scanner": "nessus",
+  "check_id": "1",
+  "title": "t",
+  "target": {
+    "host": "h"
+  },
+  "cvss": {
+    "score": 10.1
+  }
+}

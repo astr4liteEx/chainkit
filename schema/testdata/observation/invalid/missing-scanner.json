@@ -1,0 +1,8 @@
+{
+  "kind": "observation",
+  "check_id": "1",
+  "title": "t",
+  "target": {
+    "host": "h"
+  }
+}

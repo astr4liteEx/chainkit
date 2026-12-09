@@ -1,0 +1,7 @@
+{
+  "kind": "service",
+  "hostname": "h",
+  "port": 8080,
+  "protocol": "tcp",
+  "x-extra": true
+}

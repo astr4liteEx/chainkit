@@ -1,0 +1,6 @@
+{
+  "kind": "service",
+  "hostname": "web01.example.test",
+  "port": 443,
+  "protocol": "tcp"
+}

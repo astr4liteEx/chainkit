@@ -1,0 +1,13 @@
+{
+  "kind": "service",
+  "schema_version": 1,
+  "hostname": "web01.example.test",
+  "ip": "192.0.2.10",
+  "port": 22,
+  "protocol": "tcp",
+  "name": "ssh",
+  "product": "OpenBSD OpenSSH",
+  "version": "8.4p1",
+  "scanner": "nessus",
+  "observed_at": "2026-12-09T01:02:03Z"
+}
