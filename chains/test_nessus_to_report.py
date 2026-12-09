@@ -267,7 +267,9 @@ class NessusReportChain(unittest.TestCase):
     def finding_chain(self, scan, report):
         return self.pipeline(
             [
-                [str(BIN / "nessie"), "results", str(scan)],
+                # The report pipeline still consumes lossless Results until
+                # step 8.2 writes a shared finding emit.
+                [str(BIN / "nessie"), "results", "--raw", str(scan)],
                 [
                     str(BIN / "kb"), "match", "--key", "nessus.plugin_id",
                     "--type", "report-finding", "--emit", "finding",

@@ -29,8 +29,7 @@ echo "== build rpt"
 echo "== build kb"
 (cd "$tools/knowledge-base" && go build -o "$tools/bin/kb" ./cmd/kb)
 echo "== build nessie"
-cargo build --locked --manifest-path "$tools/nessie/Cargo.toml"
-install -m 0755 "$tools/nessie/target/debug/nessie" "$tools/bin/nessie"
+(cd "$tools/nessie" && go build -o "$tools/bin/nessie" ./cmd/nessie)
 
 echo "== chain tests"
 cd "$root"
