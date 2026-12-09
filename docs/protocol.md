@@ -75,8 +75,9 @@ example:
 ```
 
 The map includes `version` and must agree with the version record's own
-version. It advertises output, not which versions a tool can read or a promise
-to accept input. `format` is optional and reserved for rpt's report format.
+version. Built-ins newly produce only the advertised version of each kind.
+The map advertises output, not which versions a tool can read or a promise to
+accept input. `format` is optional and reserved for rpt's report format.
 
 An extension declares `requires.schema_versions` as a map from each host
 output kind it depends on to an inclusive range, for example
