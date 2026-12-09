@@ -1,14 +1,14 @@
 [90m╭───────┬───────┬──────────────┬───────╮[m
 [90m│[m [1mID[m    [90m│[m [1mSEVE…[m [90m│[m [1mTITLE[m        [90m│[m [1mSCOPE[m [90m│[m
 [90m├───────┼───────┼──────────────┼───────┤[m
-[90m│[m F-003 [90m│[m crit… [90m│[m Unauthentic… [90m│[m S-02  [90m│[m
+[90m│[m F-003 [90m│[m [1;31mcrit…[m [90m│[m Unauthentic… [90m│[m S-02  [90m│[m
 [90m│[m       [90m│[m       [90m│[m administrat… [90m│[m       [90m│[m
 [90m│[m       [90m│[m       [90m│[m interface    [90m│[m       [90m│[m
 [90m│[m F-004 [90m│[m [1;38;5;208mhigh[m  [90m│[m Outdated     [90m│[m S-02… [90m│[m
 [90m│[m       [90m│[m       [90m│[m OpenSSH with [90m│[m       [90m│[m
 [90m│[m       [90m│[m       [90m│[m known remote [90m│[m       [90m│[m
 [90m│[m       [90m│[m       [90m│[m issues       [90m│[m       [90m│[m
-[90m│[m F-005 [90m│[m medi… [90m│[m TLS          [90m│[m S-03  [90m│[m
+[90m│[m F-005 [90m│[m [33mmedi…[m [90m│[m TLS          [90m│[m S-03  [90m│[m
 [90m│[m       [90m│[m       [90m│[m certificate  [90m│[m       [90m│[m
 [90m│[m       [90m│[m       [90m│[m expired      [90m│[m       [90m│[m
 [90m│[m       [90m│[m       [90m│[m three months [90m│[m       [90m│[m

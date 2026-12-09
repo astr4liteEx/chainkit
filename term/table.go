@@ -116,7 +116,7 @@ func (s Style) drawTable(k KindTable, rows []tableRow) string {
 				if line < len(lines[i]) {
 					text = lines[i][line]
 				}
-				painted := s.paintCell(c, text)
+				painted := s.paintCell(c, text, row.cells[i])
 				gap := strings.Repeat(" ", max(widths[i]-CellWidth(text), 0))
 				if c.Right {
 					b.WriteString(" " + gap + painted + " " + s.borderBar())
@@ -131,17 +131,27 @@ func (s Style) drawTable(k KindTable, rows []tableRow) string {
 	return b.String()
 }
 
-// paintCell applies a column's semantic style to already-aligned text.
-func (s Style) paintCell(c Column, text string) string {
-	switch {
-	case text == "":
+// paintCell applies a column's semantic style to already-aligned text. The
+// original cell value chooses the style, so a cut severity or state word
+// keeps its colour even though the visible text no longer matches (T3.1,
+// T4.5).
+func (s Style) paintCell(c Column, text, original string) string {
+	if text == "" {
 		return ""
+	}
+	switch {
 	case c.Severity:
-		return s.Severity(text)
+		if paint, ok := severityPaints[original]; ok {
+			return s.render(paint, text)
+		}
 	case c.State:
-		return s.State(text)
+		if paint, ok := statePaints[original]; ok {
+			return s.render(paint, text)
+		}
 	case c.Problem:
-		return s.ProblemLevel(text)
+		if paint, ok := problemPaints[original]; ok {
+			return s.render(paint, text)
+		}
 	}
 	return text
 }
