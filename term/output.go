@@ -223,7 +223,7 @@ func (o *Output) tablesFor() string {
 			continue
 		}
 		b.WriteString(o.st.drawTable(table, rows))
-		if table.ColumnsContainSeverity() {
+		if table.hasSeverity() {
 			b.WriteString(o.st.severityTotals(table, rows, o.opts.Severities) + "\n")
 		} else if len(rows) > 1 {
 			b.WriteString(o.st.countLine(table, len(rows)) + "\n")
@@ -232,9 +232,9 @@ func (o *Output) tablesFor() string {
 	return b.String()
 }
 
-// ColumnsContainSeverity reports whether this table's totals are severity
-// totals rather than a plain count line.
-func (k KindTable) ColumnsContainSeverity() bool {
+// hasSeverity reports whether this table's totals are severity totals
+// rather than a plain count line.
+func (k KindTable) hasSeverity() bool {
 	for _, col := range k.Columns {
 		if col.Severity {
 			return true
