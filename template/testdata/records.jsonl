@@ -1,0 +1,2 @@
+{"kind":"__TOOL__-item","schema_version":1,"id":"one","host":"192.0.2.10"}
+{"kind":"__TOOL__-item","schema_version":1,"id":"two","host":"192.0.2.20","port":443}
