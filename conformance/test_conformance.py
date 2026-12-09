@@ -87,7 +87,8 @@ class MetadataTests(Fixture):
         results = self.metadata()
         described = {item.split(" ", 2)[1] for item in results.passed
                      if item.startswith("P5.2 ")}
-        self.assertEqual(described, {"(tool)", "filter", "store", "dump", "read"})
+        self.assertEqual(described,
+                         {"(tool)", "filter", "fold", "store", "dump", "read"})
 
     def test_an_empty_summary_fails_both_describe_and_the_listing(self):
         self.assert_rules(self.metadata("describe-summary"), "P5.2", "S2.15")
@@ -164,6 +165,15 @@ class StreamTests(Fixture):
             with self.subTest(case=name):
                 self.assertIn("P1.6", self.rules(self.stream(name, "truncated-problem")))
                 self.assertIn("P3.2", self.rules(self.stream(name, "truncated-stderr")))
+
+    def test_a_grouping_command_keeps_its_good_records(self):
+        """A command that holds records must not be judged one record in, one out."""
+        results = self.stream("fold")
+        self.assertEqual(results.failed, [])
+        self.assertEqual(results.blocked, [])
+        results = self.stream("fold", "truncated-continue")
+        self.assertIn("P1.6", self.rules(results))
+        self.assertTrue(any("good records" in item for item in results.failed))
 
     def test_a_truncated_record_makes_the_exit_code_one(self):
         results = self.stream("filter", "truncated-exit")
@@ -295,7 +305,7 @@ class SpecTests(unittest.TestCase):
     def test_the_repository_spec_loads(self):
         spec = conformance.load_spec(SPEC)
         self.assertEqual([case["name"] for case in spec["streams"]],
-                         ["filter", "store"])
+                         ["filter", "fold", "store"])
         self.assertEqual(spec["sources"][0]["_stdin"], b"item a\nitem b\nend\n")
 
     def test_truncate_cuts_the_good_input(self):

@@ -60,6 +60,15 @@ DESCRIPTIONS = {
         "emits": ["problem"],
         "roles": ["sink"],
     },
+    "fold": {
+        "summary": "Group every fake item into one record",
+        "usage": "fake fold",
+        "input": "records",
+        "output": "records",
+        "reads": [ITEM],
+        "emits": ["x-fake-group", "problem"],
+        "roles": ["filter"],
+    },
     "dump": {
         "summary": "Print the records in store.jsonl",
         "usage": "fake dump",
@@ -227,6 +236,22 @@ def cmd_store(args):
     return 1 if upstream else status
 
 
+def cmd_fold(args):
+    """Hold every item until the end, as a grouping command does."""
+    if args:
+        diagnostic("fold takes no arguments")
+        return 2
+    reader = Reader(sys.stdin.buffer)
+    ids = []
+    for raw, value in reader:
+        if value.get("kind") == ITEM:
+            ids.append(value.get("id"))
+        else:
+            write(raw)  # problems included (P3.3)
+    record({"kind": "x-fake-group", "schema_version": 1, "ids": ids})
+    return reader.flush()
+
+
 def cmd_dump(args):
     if args:
         diagnostic("dump takes no arguments")
@@ -319,8 +344,8 @@ def dispatch(name, args):
     return subprocess.call([exe, *args], env=env)
 
 
-COMMANDS = {"filter": cmd_filter, "store": cmd_store, "dump": cmd_dump,
-            "read": cmd_read}
+COMMANDS = {"filter": cmd_filter, "fold": cmd_fold, "store": cmd_store,
+            "dump": cmd_dump, "read": cmd_read}
 
 
 def main(argv):

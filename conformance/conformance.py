@@ -415,10 +415,18 @@ def check_stream(box, results, case):
         results.check("P3.4", f"{name} malformed atomicity", not malformed["changed"],
                       "state or output changed despite malformed input")
     else:
-        expected_records = [r for r in stream_output(results, name, baseline["stdout"])
-                            if r.get("kind") != "problem"]
-        results.check("P1.6", f"{name} good records", all(r in records for r in expected_records),
-                      "good records from the fixture were lost")
+        # Dropping the bad lines must leave what the same input without them
+        # gives, whether the command maps records one to one or groups them.
+        doubled = run_case(box, case, good + good)
+        if doubled["code"] != 0:
+            results.block("P1.6", name, "the good fixture sent twice did not succeed")
+        else:
+            want = [r for r in stream_output(results, name, doubled["stdout"])
+                    if r.get("kind") != "problem"]
+            got = [r for r in records if r.get("kind") != "problem"]
+            results.check("P1.6", f"{name} good records", got == want,
+                          f"got {len(got)} good records, want the {len(want)} that "
+                          "the same input without the malformed lines gives")
 
     if role == "filter":
         unknown = b'{"kind":"x-conformance-other","keep":[1,{"z":2,"a":1}]}\n'
@@ -575,7 +583,10 @@ def fixtures(box, results, spec, descriptions):
         check_source(box, results, case)
     covered = {case["name"] for case in spec.get("streams", [])}
     for name, desc in descriptions.items():
-        if desc and desc.get("input") == "records" and name not in covered:
+        # A case for `finding add` covers the `finding` entry it belongs to.
+        if desc and desc.get("input") == "records" and not any(
+            case == name or case.startswith(name + " ") for case in covered
+        ):
             results.block("P3.3", name, "record reader has no fixture case")
     if not any(case.get("nested") for case in spec.get("streams", [])):
         results.block("P1.4", "nested members", "no record-change fixture supplied")

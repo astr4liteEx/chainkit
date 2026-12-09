@@ -9,6 +9,13 @@
       "nested": "records.jsonl"
     },
     {
+      "name": "fold",
+      "role": "filter",
+      "args": ["fold"],
+      "stdin": "records.jsonl",
+      "large": "large.jsonl"
+    },
+    {
       "name": "store",
       "role": "sink",
       "args": ["store"],

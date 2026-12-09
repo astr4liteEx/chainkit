@@ -1,6 +1,8 @@
 # chainkit
 
-Shared infrastructure for the tools rebuild. The first integration test
+Shared infrastructure for the tools rebuild. The rules are in
+[docs/protocol.md](docs/protocol.md) and [docs/style.md](docs/style.md), the
+conformance runner is in `conformance/`, and the first integration test
 exercises the Nessus-to-report chain using the sibling checkouts.
 
 Run the full check from this directory:
@@ -25,3 +27,27 @@ populated report unchanged. A separate scope chain tests the same failure
 property and imports all three hosts from the whole scan. The finding writer
 also receives real scoped findings followed by the error directly, since the
 current scope matcher suppresses findings when an upstream error is present.
+
+## Conformance
+
+`conformance/conformance.py` holds any tool to the rules, from outside, by
+running it in a throwaway work folder, HOME and `XDG_*` folders:
+
+```sh
+conformance/conformance.py ../bin/nessie --spec conformance/specs/nessie.json
+conformance/conformance.py ../bin/rpt --spec conformance/specs/rpt.json --verbose
+```
+
+Every check names its rule (`P1.6`, `S2.15`), so a failure says which rule
+broke. It exits 0 when every check it could make passed, 1 when one failed,
+and 3 when a check could not be made: what cannot be judged is reported as
+blocked, never quietly passed. The cases needing input come from a fixture
+spec, whose format is documented at the top of `conformance.py`; the specs in
+`conformance/specs/` use the sibling repositories' own fixtures, and the role
+each case names is the claim being tested. `conformance/test_conformance.py`
+tests the runner itself against `conformance/testdata/fake`, a deliberately
+conformant tool that can be told to break one promise at a time.
+
+The shared `command` and `version` schemas are not here yet (step 2.3 waits
+on a decision), so the two checks that would validate `help --json` and
+`version --json` against them report as blocked.

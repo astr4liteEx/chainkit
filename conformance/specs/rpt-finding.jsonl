@@ -1,0 +1,1 @@
+{"kind":"finding","id":"F-901","title":"Conformance fixture finding 1","targets":[{"scope":"S-14","port":8443,"protocol":"tcp"}],"severity":"medium","sections":{"References":"- OWASP XSS Prevention Cheat Sheet","description":"The `q` parameter is reflected unescaped.","poc":"`/search?q=<script>alert(1)</script>`","remediation":"Encode output."}}
