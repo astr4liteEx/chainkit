@@ -1,0 +1,68 @@
+name: shared release
+
+on:
+  workflow_call:
+    inputs:
+      release-name:
+        description: Name in the GitHub release title
+        required: true
+        type: string
+      chainkit-repository:
+        description: Owner and repository containing the shared scripts
+        required: true
+        type: string
+      chainkit-ref:
+        description: Ref of the shared scripts, matching this workflow
+        required: true
+        type: string
+      publish:
+        description: Publish a GitHub release, or upload the archives as an artifact
+        type: boolean
+        default: true
+      artifact-name:
+        description: Artifact name used when publish is false
+        type: string
+        default: archives
+    secrets:
+      chainkit-read-token:
+        description: Read access to chainkit when it is private
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.chainkit-repository }}
+          ref: ${{ inputs.chainkit-ref }}
+          path: .chainkit-workflow-checkout
+          token: ${{ secrets['chainkit-read-token'] || github.token }}
+      # Put the dependency outside the source tree before its clean-tree check.
+      - run: mv .chainkit-workflow-checkout "$RUNNER_TEMP/chainkit"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: scripts/release.sh
+        env:
+          CHAINKIT_DIR: ${{ runner.temp }}/chainkit
+      - if: inputs.publish
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "$RELEASE_NAME $GITHUB_REF_NAME" \
+            --notes "$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_NAME: ${{ inputs.release-name }}
+      - if: ${{ ! inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: dist/
+          if-no-files-found: error
