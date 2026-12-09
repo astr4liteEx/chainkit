@@ -63,6 +63,9 @@ func FuzzClean(f *testing.F) {
 			if !utf8.ValidString(got) {
 				t.Fatalf("not UTF-8: %q", got)
 			}
+			if again := clean(got, block); again != got {
+				t.Fatalf("cleaning twice changed %q to %q", got, again)
+			}
 			for _, r := range got {
 				if unsafeRune(r) && !(block && (r == '\n' || r == '\t')) {
 					t.Fatalf("unsafe U+%04X in %q", r, got)

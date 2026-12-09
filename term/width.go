@@ -71,6 +71,9 @@ func wrapLine(line string, width int) string {
 		}
 		lines = append(lines, strings.TrimRight(line[:last], " "))
 		line = strings.TrimLeft(line[last:], " ")
+		if line == "" {
+			return strings.Join(lines, "\n")
+		}
 	}
 	return strings.Join(append(lines, line), "\n")
 }

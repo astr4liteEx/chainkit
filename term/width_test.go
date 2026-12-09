@@ -52,6 +52,7 @@ func TestWrap(t *testing.T) {
 		{"one  two three", 8, "one  two\nthree"},
 		{"longword next", 4, "longword\nnext"},
 		{"longword", 4, "longword"},
+		{"longword  ", 4, "longword"},
 		{"日本 語文 abc", 5, "日本\n語文\nabc"},
 		{"one two\n  one two three\n\tcode code", 4, "one\ntwo\n  one two three\n\tcode code"},
 		{"one two", 0, "one two"},
