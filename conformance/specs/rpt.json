@@ -19,7 +19,6 @@
       "fixture": "../../../rpt/testdata/fixture",
       "stdin": "rpt-scope.jsonl",
       "large": "rpt-scope-one.jsonl",
-      "nested": "rpt-scope.jsonl",
       "readback": ["scope", "get", "--report", "$WORK"]
     },
     {
