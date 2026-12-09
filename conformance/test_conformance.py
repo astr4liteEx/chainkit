@@ -14,6 +14,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 import conformance
 
@@ -74,14 +75,32 @@ class Fixture(unittest.TestCase):
 class MetadataTests(Fixture):
     """--describe, help --json, version --json and extension dispatch."""
 
-    def test_the_reference_tool_passes_with_only_the_schemas_blocked(self):
+    def test_the_reference_tool_passes_metadata_including_schemas(self):
         results = self.metadata()
         self.assertEqual(results.failed, [])
         output = io.StringIO()
-        self.assertEqual(results.report(output), 3)
-        self.assertEqual(output.getvalue().count("BLOCKED"), 2)
-        self.assertIn("BLOCKED S2.15 command schema", output.getvalue())
-        self.assertIn("BLOCKED S2.16 version schema", output.getvalue())
+        self.assertEqual(results.report(output), 0)
+        self.assertEqual(results.blocked, [])
+        self.assertIn("S2.15 command schema", results.passed)
+        self.assertIn("S2.16 version schema", results.passed)
+
+    def test_metadata_schema_and_advertisement_failures_are_named(self):
+        self.assert_rules(self.metadata("command-schema"), "S2.15")
+        self.assert_rules(self.metadata("version-schema"), "S2.16")
+        missing = self.metadata("version-missing-kind")
+        self.assert_rules(missing, "S2.16")
+        self.assertTrue(any("x-fake-item" in item for item in missing.failed))
+        invalid_range = self.metadata("compat-range")
+        self.assert_rules(invalid_range, "S2.15")
+        self.assertTrue(any("min exceeds max" in item for item in invalid_range.failed))
+
+    def test_missing_schema_is_reported_as_blocked(self):
+        results = conformance.Results()
+        with mock.patch("pathlib.Path.read_text", side_effect=FileNotFoundError("missing")):
+            conformance.schema_check(results, "S2.15", "command", [{}])
+        self.assertEqual(results.failed, [])
+        self.assertEqual(len(results.blocked), 1)
+        self.assertIn("S2.15 command schema", results.blocked[0])
 
     def test_describe_is_checked_for_the_tool_and_every_listed_command(self):
         results = self.metadata()
@@ -95,15 +114,15 @@ class MetadataTests(Fixture):
 
     def test_unknown_roles_fail(self):  # ER finding 10
         results = self.metadata("describe-roles")
-        self.assert_rules(results, "P5.4")
+        self.assert_rules(results, "P5.4", "S2.15")
         self.assertTrue(any("writer" in item for item in results.failed))
 
     def test_an_extension_source_is_not_called_a_plugin(self):  # ER finding 10
-        self.assert_rules(self.metadata("command-source"), "P5.6")
+        self.assert_rules(self.metadata("command-source"), "P5.6", "S2.15")
 
     def test_a_format_name_must_be_lowercase_and_a_kind_list_must_hold_names(self):
-        self.assert_rules(self.metadata("describe-format"), "P5.3")
-        self.assert_rules(self.metadata("describe-emits"), "P5.5")
+        self.assert_rules(self.metadata("describe-format"), "P5.3", "S2.15")
+        self.assert_rules(self.metadata("describe-emits"), "P5.5", "S2.15")
 
     def test_help_and_version_must_be_records(self):  # ER findings 8 and 10
         self.assert_rules(self.metadata("help-json"), "S2.15")
@@ -362,8 +381,8 @@ class RunnerTests(Fixture):
         code, output = self.main()
         self.assertNotIn("FAIL", output)
         self.assertIn("0 failed", output)
-        self.assertEqual(output.count("BLOCKED"), 2, output)
-        self.assertEqual(code, 3, output)  # only the schemas of step 2.3
+        self.assertNotIn("BLOCKED", output)
+        self.assertEqual(code, 0, output)
 
     def test_a_broken_tool_exits_one_and_names_its_rules(self):
         self.small_stream()

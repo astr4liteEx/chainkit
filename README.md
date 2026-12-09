@@ -16,7 +16,8 @@ Run the full check from this directory:
 
 The check builds `nessie`, `kb`, and `rpt` from their sibling repositories
 into `../bin`, then runs the tests in `chains/`. It needs Go 1.27, Rust 1.99,
-Python 3.9 or newer, and jq 1.7 or newer. It uses the checked-in scanner and
+Python 3.9 or newer with `jsonschema` 4.25.1, and jq 1.7 or newer. The
+container provides these. It uses the checked-in scanner and
 KB fixtures, an ephemeral loopback fake KB, and temporary home, cache, and
 report directories. No running service, credentials, real scan, or existing
 report is needed.
@@ -51,9 +52,11 @@ each case names is the claim being tested. `conformance/test_conformance.py`
 tests the runner itself against `conformance/testdata/fake`, a deliberately
 conformant tool that can be told to break one promise at a time.
 
-The shared `command` and `version` schemas are not here yet (step 2.3 waits
-on a decision), so the two checks that would validate `help --json` and
-`version --json` against them report as blocked.
+The shared schemas are in `schema/`. The runner validates `help --json` and
+`version --json` against the `command` and `version` schemas and checks
+advertisements for the output kinds listed in help. It reports schema checks as
+blocked if a schema or the Python `jsonschema` package is unavailable. The
+per-kind version and legacy migration rules are in `docs/protocol.md`.
 
 `specs/` covers `rpt`, `nessie`, `kb`, `themis` and the two plugins that read
 records, `rpt-redact` and `rpt-render-md`. The last three need state a spec

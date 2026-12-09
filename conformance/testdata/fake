@@ -312,9 +312,13 @@ def cmd_help(args):
         value = {"kind": "command", "name": name,
                  "source": "plugin" if broken("command-source") else "builtin",
                  "summary": described["summary"], "usage": described["usage"]}
-        for member in ("input", "output", "roles"):
+        for member in ("input", "output", "roles", "reads", "emits"):
             if member in described:
                 value[member] = described[member]
+        if broken("command-schema"):
+            value.pop("source")
+        if broken("compat-range"):
+            value["requires"] = {"schema_versions": {ITEM: {"min": 3, "max": 2}}}
         record(value)
     return 0
 
@@ -323,9 +327,19 @@ def cmd_version(args):
     if "--json" not in args:
         sys.stdout.write(f"{NAME} 0.0.0-fake\n")
         return 0
-    value = {"kind": "version", "name": NAME, "version": "0.0.0-fake"}
+    value = {
+        "kind": "version", "name": NAME, "version": "0.0.0-fake",
+        "schema_versions": {
+            "command": 1, "problem": 1, "version": 1,
+            ITEM: 1, "x-fake-group": 1,
+        },
+    }
     if broken("version-record"):
         value.pop("kind")
+    if broken("version-schema"):
+        value.pop("schema_versions")
+    if broken("version-missing-kind"):
+        value["schema_versions"].pop(ITEM)
     record(value)
     return 0
 

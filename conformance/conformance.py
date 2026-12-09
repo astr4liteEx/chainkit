@@ -262,6 +262,45 @@ def describe(box, results, command):
     return desc
 
 
+def schema_check(results, rule, kind, records):
+    """Validate records against chainkit's local schema, or report a blocker."""
+    case = f"{kind} schema"
+    try:
+        from jsonschema import Draft202012Validator
+        from jsonschema.exceptions import SchemaError
+    except ImportError as exc:
+        results.block(rule, case, f"JSON Schema validator unavailable: {exc}")
+        return
+    try:
+        path = Path(__file__).resolve().parent.parent / "schema" / f"{kind}.schema.json"
+        schema = json.loads(path.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema)
+    except (OSError, ValueError, SchemaError) as exc:
+        results.block(rule, case, f"shared schema unavailable or invalid: {exc}")
+        return
+    if not records:
+        results.check(rule, case, False, "no parseable records to validate")
+        return
+    errors = []
+    for index, record in enumerate(records, 1):
+        error = next(validator.iter_errors(record), None)
+        if error:
+            location = "/".join(str(part) for part in error.absolute_path) or "(record)"
+            errors.append(f"record {index}, {location}: {error.message}")
+            continue
+        # JSON Schema cannot compare two values in the same object.
+        if kind == "command":
+            requires = record.get("requires", {})
+            ranges = list(requires.get("schema_versions", {}).items())
+            if "format" in requires:
+                ranges.append(("report format", requires["format"]))
+            for name, bounds in ranges:
+                if "min" in bounds and "max" in bounds and bounds["min"] > bounds["max"]:
+                    errors.append(f"record {index}, {name}: min exceeds max")
+    results.check(rule, case, not errors, "; ".join(errors))
+
+
 def metadata(box, results, extra_commands=()):
     describe(box, results, [])
     help_run = box.run(["help", "--json"])
@@ -278,6 +317,7 @@ def metadata(box, results, extra_commands=()):
     except (ValueError, UnicodeDecodeError) as exc:
         results.check("S2.15", "help --json records", False, str(exc))
         commands = []
+    schema_check(results, "S2.15", "command", commands)
     for record in commands:
         listed = f"help --json {record['name']}"
         results.check("S2.15", f"{listed} summary",
@@ -297,12 +337,25 @@ def metadata(box, results, extra_commands=()):
     version = box.run(["version", "--json"])
     results.check("S2.16", "version --json exit", version["code"] == 0,
                   f"exit {version['code']}")
+    records = []
     try:
         records = json_lines(version["stdout"])
         if len(records) != 1 or records[0].get("kind") != "version":
             raise ValueError("expected one version record")
     except (ValueError, UnicodeDecodeError) as exc:
         results.check("S2.16", "version --json record", False, str(exc))
+        records = []
+    schema_check(results, "S2.16", "version", records)
+
+    if records and isinstance(records[0].get("schema_versions"), dict):
+        advertised = records[0]["schema_versions"]
+        emitted = {"command", "version"}
+        for command in commands:
+            if strings(command.get("emits")):
+                emitted.update(command["emits"])
+        missing = sorted(emitted - advertised.keys())
+        results.check("S2.16", "advertised output kinds", not missing,
+                      f"missing versions for {missing}")
 
     probe = box.run(["conformance-probe", "--version"], extension=True)
     results.check(
@@ -311,11 +364,6 @@ def metadata(box, results, extra_commands=()):
         f"exit {probe['code']}; extension version was not forwarded unchanged",
     )
 
-    # The shared command and version schemas wait on step 2.3 and Q8. The
-    # checks above judge the structure and vocabulary of these records; they
-    # are not schema validation, and rpt's own schemas are not a substitute.
-    results.block("S2.15", "command schema", "chainkit command schema is not available (step 2.3)")
-    results.block("S2.16", "version schema", "chainkit version schema is not available (Q8)")
     return descriptions
 
 
