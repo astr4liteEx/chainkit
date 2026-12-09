@@ -17,9 +17,10 @@ os.Exit(cli.Run(ctx, tool, os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 An entry puts its pipeline metadata in annotations: `input`, `output`,
 `roles`, `reads` and `emits`, each as the protocol defines them. Its
 `Short`, `Use` and `Example` supply the summary, synopsis and usage forms;
-its `RunE` does the work. Commands return `cli.Usagef` for a usage error,
-`cli.ErrProblems` after writing problems, or `cli.Exit(code, err)` for
-another code.
+its `RunE` does the work. `Globals` registers the tool's own persistent
+flags; the root already defines `--json`. Commands return `cli.Usagef` for
+a usage error, `cli.ErrProblems` after writing problems, or
+`cli.Exit(code, err)` for another code.
 
 `Run` answers `--describe` for the tool and every built-in entry before
 cobra validates arguments, so a description never reads stdin or does work.
