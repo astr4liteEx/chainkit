@@ -15,6 +15,14 @@ on:
         description: Ref of the shared scripts, matching this workflow
         required: true
         type: string
+      publish:
+        description: Publish a GitHub release, or upload the archives as an artifact
+        type: boolean
+        default: true
+      artifact-name:
+        description: Artifact name used when publish is false
+        type: string
+        default: archives
     secrets:
       chainkit-read-token:
         description: Read access to chainkit when it is private
@@ -44,10 +52,17 @@ jobs:
       - run: scripts/release.sh
         env:
           CHAINKIT_DIR: ${{ runner.temp }}/chainkit
-      - run: |
+      - if: inputs.publish
+        run: |
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
             --title "$RELEASE_NAME $GITHUB_REF_NAME" \
             --notes "$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")"
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NAME: ${{ inputs.release-name }}
+      - if: ${{ ! inputs.publish }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: dist/
+          if-no-files-found: error

@@ -90,7 +90,11 @@ package; each file item is a repository-relative source followed by `=` and
 its archive-relative destination. File items may be directories. A definition
 may provide `package_validate tag version snapshot` to check release-specific
 invariants and `package_stage directory tag version arch` to add generated
-assets. These functions run trusted repository code, not external input.
+assets. `package_images tag version` runs for `--images`, and
+`package_install ...` replaces the common binary selection when a tool has its
+own supported installer interface (kb's client/server choices, for example).
+Hooks can read the resolved `root`; these functions run trusted repository
+code, not external input.
 
 From a tool directory, run `../chainkit/scripts/release.sh --snapshot` to
 build Linux amd64 and arm64 archives without a tag, or omit `--snapshot` for
@@ -105,12 +109,14 @@ builds the named binaries, or all of them if none are named. Omitting
 same installer and package definition; run `bash install.sh --bin-dir DIR`
 from it to install the prebuilt binaries without Go. Archive installers are
 deliberately non-executable so executable-discovery installers do not treat
-them as tools. Tool-specific installation of non-binary assets may need an
-additional hook; the common installer does not yet provide one.
+them as tools. Tool-specific installation of non-binary assets uses the
+`package_install` hook.
 
 The reusable workflows in `.github/workflows/` run a tool's `scripts/check.sh`
-and build/publish its tagged archives. Callers must use the same chainkit ref
-for the reusable release workflow and its script checkout. When chainkit is
-private, the caller must pass a read token as `chainkit-read-token` and enable
-access to the reusable workflows. These workflows describe a future release;
-running the local archive tests neither creates a tag nor publishes anything.
+and build/publish its tagged archives. `publish: false` uploads the archives as
+an artifact instead, so a caller can run other release jobs before publishing.
+Callers must use the same chainkit ref for the reusable release workflow and
+its script checkout. When chainkit is private, the caller must pass a read
+token as `chainkit-read-token` and enable access to the reusable workflows.
+These workflows describe a future release; running the local archive tests
+neither creates a tag nor publishes anything.
