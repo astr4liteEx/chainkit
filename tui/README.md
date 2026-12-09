@@ -30,6 +30,8 @@ replace github.com/astr4liteEx/chainkit/tui => ../chainkit/tui
 | `theme_file.go` | `ThemeSpec`, `ParseThemeSpec`, `LoadThemeFile`, `ThemeNames`; a bad part falls back and is reported, never fatal |
 | `keys.go` | `Key` notation, `KeyFrom(tea.KeyPressMsg)`, actions/scopes, rpt-tui's default catalog, `NewBindings` with rebinding and clash resolution |
 | `list.go` | `List` cursor, selection that survives `SetItems`, scrolling, `Row`, panel `View`, `CountLine` |
+| `table.go` | `Table`/`Column`/`TableRow`: full-width columns, sort marker, grouped and foldable rows, selection and range APIs, pinned first column, responsive dropping by `Column.Priority`, empty/loading look |
+| `inspector.go` | `InspectorPlacementFor`/`InspectorWidth`/`InspectorHeight` and `InspectorFrame`: the on-demand right dock, bottom split or full-screen frame |
 | `form.go` | text/file/choice/flag/scope fields, defaults, required fields, paste, `Env`, `Label`, `View` |
 | `palette.go` | `Entry`/`Kind`, recents, ranking, folds, `Row`, `ArgLine`, `Palette` state and `View` |
 | `copy.go` | OSC 52, the 1 MiB limit, `CopyTarget` and problem/file/line helpers |
