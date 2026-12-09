@@ -102,9 +102,9 @@ instead mean the record kind's version 3. Neither identifies a legacy record.
 
 Identify a legacy capture only by trusted out-of-band provenance, such as a
 known producer build and capture manifest; quarantine inputs whose legacy
-status matters but is ambiguous. Preserve
-the original, validate known rpt-owned records against the appropriate legacy
-schemas, then explicitly label those known v3 records, including embedded
+status matters but is ambiguous. Preserve the original, validate known rpt-owned
+records against the appropriate legacy schemas, then explicitly label those
+known v3 records, including embedded
 records. Never stamp unknown or extension-owned kinds. Transform legacy
 `problem`, `command` and `version` records to the shared v1 semantics, and
 validate them against chainkit's schemas; refuse records whose required

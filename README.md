@@ -54,9 +54,10 @@ conformant tool that can be told to break one promise at a time.
 
 The shared schemas are in `schema/`. The runner validates `help --json` and
 `version --json` against the `command` and `version` schemas and checks
-advertisements for the built-in output kinds listed in help. It reports schema checks as
-blocked if a schema or the Python `jsonschema` package is unavailable. The
-per-kind version and legacy migration rules are in `docs/protocol.md`.
+advertisements for the built-in output kinds listed in help. It reports schema
+checks as blocked if a schema or the Python `jsonschema` package is
+unavailable. The per-kind version and legacy migration rules are in
+`docs/protocol.md`.
 
 `specs/` covers `rpt`, `nessie`, `kb`, `themis` and the two plugins that read
 records, `rpt-redact` and `rpt-render-md`. The last three need state a spec
