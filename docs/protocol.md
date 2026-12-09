@@ -61,14 +61,52 @@ shared kind. rpt's report-specific `finding` severity is selected from the
 report's configurable severities, which can include other names; do not
 relabel those existing findings as one of P1.11's values.
 
-The version default is a breaking change for existing data: current rpt
-schemas are at version 3, but most rpt records do not carry
-`schema_version`. Under P1.5 those unversioned records mean version 1, not
-version 3. Migration must address this before existing rpt streams can be
-treated as version 3; do not silently infer 3 from an absent member. The
-current rpt `version` record also uses `schema_version` for the emitting
-tool's record schemas, not for the `version` kind itself. The shared kind's
-migration must address that difference rather than silently conflating them.
+### Version advertisements and compatibility
+
+A `version` record's `schema_version` identifies the `version` kind itself;
+like any other kind, its absence means 1. Its required `schema_versions` map
+instead gives the current positive integer schema version emitted for each
+kind the tool may emit. For example:
+
+```json
+{"kind":"version","schema_version":1,"version":"1.2.0","schema_versions":{"command":1,"problem":1,"version":1,"finding":3},"format":2}
+```
+
+The map includes `version` and must agree with the version record's own
+version. It advertises output, not which versions a tool can read or a promise
+to accept input. `format` is optional and reserved for rpt's report format.
+
+An extension declares `requires.schema_versions` as a map from each host
+output kind it depends on to an inclusive range, for example
+`{"finding":{"min":3,"max":3},"problem":{"min":1}}`. Bounds are positive
+integers; either may be omitted, and a kind not listed is unconstrained.
+Every listed kind must be present in the host advertisement and within its
+range. A missing kind or advertisement, invalid range (including min greater
+than max), or unparseable advertisement is unknown, treated as incompatible
+and reported by the dispatcher's existing listing and warning behavior. A
+reader still refuses any version it does not know. `requires.format` remains
+a separate rpt report-format range. The old tool-wide
+`requires.schema_version` is rejected, not interpreted as a per-kind range.
+
+### Legacy rpt records
+
+Current rpt used a tool-wide record-schema version 3, while most of its
+records omit `schema_version`. The old `version` record used that member for
+the tool-wide value. Under P1.5, absence is 1, and an isolated value 3 might
+instead mean the record kind's version 3. Neither identifies a legacy record.
+
+Identify a legacy capture only by trusted out-of-band provenance, such as a
+known producer build and capture manifest; quarantine ambiguous data. Preserve
+the original, validate known rpt-owned records against the appropriate legacy
+schemas, then explicitly label those known v3 records, including embedded
+records. Never stamp unknown or extension-owned kinds. Transform legacy
+`problem`, `command` and `version` records to the shared v1 semantics, and
+validate them against chainkit's schemas; refuse records whose required
+information cannot be established. A legacy `version` record's tool-wide
+number can become a reviewed per-kind map only with known provenance; its own
+version then becomes 1. Translate old extension requirements only after
+reviewing the particular kinds and versions the extension uses. Migration
+belongs with the affected tools, not implicit decoding.
 
 ## 2. Streams and roles
 
