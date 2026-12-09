@@ -99,3 +99,20 @@ func TestStylesCleanDataAndEndAtLineBreaks(t *testing.T) {
 		t.Errorf("Rule = %q", got)
 	}
 }
+
+func TestFactsAndDiff(t *testing.T) {
+	color := Style{Mode: Color}
+	if got, want := color.Facts("", "first", "\x1b[2J", "last"), "first\x1b[2m  ·  \x1b[m\\x1b[2J\x1b[2m  ·  \x1b[mlast"; got != want {
+		t.Errorf("Facts = %q, want %q", got, want)
+	}
+	if got := color.Facts("", ""); got != "" {
+		t.Errorf("empty Facts = %q", got)
+	}
+	input := "+added\x1b[2J\n-removed\n context\n"
+	if got, want := color.Diff(input), "\x1b[32m+added\\x1b[2J\x1b[m\n\x1b[31m-removed\x1b[m\n context\n"; got != want {
+		t.Errorf("Diff = %q, want %q", got, want)
+	}
+	if got, want := (Style{Mode: Attributes}).Diff(input), "+added\\x1b[2J\n-removed\n context\n"; got != want {
+		t.Errorf("NO_COLOR Diff = %q, want %q", got, want)
+	}
+}

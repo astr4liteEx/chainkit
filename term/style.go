@@ -88,6 +88,31 @@ func (s Style) Rule(width int) string {
 	return s.render(paintGrey, strings.Repeat("─", width))
 }
 
+// Facts joins nonempty, cleaned values with a faint separator (T6.2).
+func (s Style) Facts(parts ...string) string {
+	var values []string
+	for _, part := range parts {
+		if part != "" {
+			values = append(values, CleanLine(part))
+		}
+	}
+	return strings.Join(values, s.render(paintFaint, "  ·  "))
+}
+
+// Diff keeps the diff markers while colouring added and removed lines (T6.5).
+func (s Style) Diff(text string) string {
+	lines := strings.Split(CleanBlock(text), "\n")
+	for i, line := range lines {
+		switch {
+		case strings.HasPrefix(line, "+"):
+			lines[i] = s.render(paint{color: "2"}, line)
+		case strings.HasPrefix(line, "-"):
+			lines[i] = s.render(paint{color: "1"}, line)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
 // render accepts only text that has already been cleaned. Separating lines
 // before applying lipgloss prevents a style from crossing a newline (T2.13).
 func (s Style) render(p paint, text string) string {

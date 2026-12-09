@@ -8,10 +8,7 @@ const readingWidth = 80
 // styled, prose wraps at the reading width, and fenced code and indented lines
 // remain unwrapped and unindented (T4.1, T6.4). Unknown width does not wrap.
 func (s Style) Markdown(text string) string {
-	width := s.Width
-	if width > readingWidth {
-		width = readingWidth
-	}
+	width := s.proseWidth()
 	lines := strings.Split(CleanBlock(text), "\n")
 	var fenceChar byte
 	var fenceLength int
@@ -33,6 +30,18 @@ func (s Style) Markdown(text string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// Prose cleans and wraps a block at the reading width (T4.1).
+func (s Style) Prose(text string) string {
+	return Wrap(text, s.proseWidth())
+}
+
+func (s Style) proseWidth() int {
+	if s.Width > readingWidth {
+		return readingWidth
+	}
+	return s.Width
 }
 
 // fence recognizes a Markdown fence after up to three spaces. Its rest is

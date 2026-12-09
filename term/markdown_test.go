@@ -30,6 +30,17 @@ func TestMarkdown(t *testing.T) {
 	}
 }
 
+func TestProseWidth(t *testing.T) {
+	input := strings.Repeat("x", 40) + " " + strings.Repeat("y", 40)
+	if got := (Style{Width: 0}).Prose(input); got != input {
+		t.Errorf("unknown width = %q", got)
+	}
+	want := strings.Repeat("x", 40) + "\n" + strings.Repeat("y", 40)
+	if got := (Style{Width: 100}).Prose(input); got != want {
+		t.Errorf("reading width = %q, want %q", got, want)
+	}
+}
+
 func TestMarkdownGolden(t *testing.T) {
 	data, err := os.ReadFile("testdata/markdown.json")
 	if err != nil {
