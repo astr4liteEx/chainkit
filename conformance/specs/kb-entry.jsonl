@@ -1,0 +1,1 @@
+{"kind":"kb-entry","schema_version":1,"id":"kb_01jd0000000000000000000101","type":"command","slug":"git-branch-show","title":"Show the current branch","summary":"Print the branch the working tree is on.","content":{"command":"git branch --show-current","description":"Print the checked-out branch.","shell":"bash"},"tags":["git","version-control"],"keys":{},"links":[]}

@@ -1,0 +1,17 @@
+{
+  "describe": ["lint", "spell", "style", "secrets", "redact", "all", "setup",
+               "version", "help"],
+  "streams": [
+    {
+      "name": "lint",
+      "role": "checker",
+      "args": ["lint"],
+      "env": {
+        "XDG_DATA_HOME": "/home/debian/.projects/tools/themis/.cache/data"
+      },
+      "stdin": "rpt-findings.jsonl",
+      "large": "rpt-finding.jsonl",
+      "nested": "rpt-findings.jsonl"
+    }
+  ]
+}

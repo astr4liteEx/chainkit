@@ -53,3 +53,14 @@ conformant tool that can be told to break one promise at a time.
 The shared `command` and `version` schemas are not here yet (step 2.3 waits
 on a decision), so the two checks that would validate `help --json` and
 `version --json` against them report as blocked.
+
+`specs/` covers `rpt`, `nessie`, `kb`, `themis` and the two plugins that read
+records, `rpt-redact` and `rpt-render-md`. The last three need state a spec
+cannot create on its own, so they name it by absolute path in `env`: the
+pinned backends under `themis/.cache/data` and `rpt-plugins/.cache/data`,
+which each repository's own `scripts/check.sh` downloads, and `../bin` on
+`PATH` for the plugins, which call back into `rpt`. Without them those cases
+report blocked. `specs/rpt-plugins-report.jsonl` is `rpt assemble --report
+rpt-plugins/testdata/report`, kept as a file because a spec's stdin is static;
+regenerate it if that fixture changes. What every tool fails today is recorded
+in `../handoff/conformance.md`.

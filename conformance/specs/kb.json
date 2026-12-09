@@ -1,0 +1,12 @@
+{
+  "streams": [
+    {
+      "name": "table",
+      "role": "filter",
+      "args": ["table"],
+      "stdin": "../../../knowledge-base/seed/demo.jsonl",
+      "large": "kb-entry.jsonl",
+      "nested": "../../../knowledge-base/seed/demo.jsonl"
+    }
+  ]
+}

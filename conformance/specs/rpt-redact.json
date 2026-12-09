@@ -1,0 +1,18 @@
+{
+  "streams": [
+    {
+      "name": "redact",
+      "role": "filter",
+      "args": ["--out", "$WORK/redacted"],
+      "fixture": "../../../rpt-plugins/testdata",
+      "env": {
+        "PATH": "/home/debian/.projects/tools/bin:/usr/bin:/bin",
+        "RPT_REPORT_DIR": "$WORK/report",
+        "XDG_DATA_HOME": "/home/debian/.projects/tools/rpt-plugins/.cache/data"
+      },
+      "stdin": "rpt-plugins-report.jsonl",
+      "large": "rpt-finding.jsonl",
+      "nested": "rpt-plugins-report.jsonl"
+    }
+  ]
+}
