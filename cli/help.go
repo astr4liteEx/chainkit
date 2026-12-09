@@ -23,8 +23,8 @@ func (tr *Tree) HelpCommand() *cobra.Command {
 			OutputAnnotation: "records",
 			RolesAnnotation:  record.RoleSource,
 		},
-		ValidArgsFunction: func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
-			return tr.topLevelNames(), cobra.ShellCompDirectiveNoFileComp
+		ValidArgsFunction: func(_ *cobra.Command, args []string, _ string) ([]string, cobra.ShellCompDirective) {
+			return commandNames(tr.Root, args), cobra.ShellCompDirectiveNoFileComp
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
@@ -119,15 +119,27 @@ func (tr *Tree) extensionHelp(root *cobra.Command, out io.Writer, r record.Comma
 	return nil
 }
 
-// topLevelNames lists the words that may follow the tool's name.
-func (tr *Tree) topLevelNames() []string {
-	var out []string
-	for _, c := range tr.builtins {
-		out = append(out, c.Name())
+// commandNames lists the words that may follow a command path, so help
+// completes a noun's actions as well as the top level.
+func commandNames(root *cobra.Command, path []string) []string {
+	target := root
+	for _, word := range path {
+		var next *cobra.Command
+		for _, sub := range target.Commands() {
+			if !sub.Hidden && sub.Name() == word {
+				next = sub
+				break
+			}
+		}
+		if next == nil {
+			return nil
+		}
+		target = next
 	}
-	for _, ext := range tr.extensions {
-		if tr.findBuiltin(ext.Name) == nil {
-			out = append(out, ext.Name)
+	var out []string
+	for _, sub := range target.Commands() {
+		if !sub.Hidden {
+			out = append(out, sub.Name())
 		}
 	}
 	slices.Sort(out)

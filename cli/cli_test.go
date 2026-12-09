@@ -246,6 +246,10 @@ func TestVersionAndCompletion(t *testing.T) {
 	if completion.code != 0 || !strings.Contains(completion.stdout, "asset") || !strings.Contains(completion.stdout, "read") {
 		t.Errorf("__complete = %+v", completion)
 	}
+	nested := run(t, tool, "__complete", "help", "asset", "")
+	if nested.code != 0 || !strings.Contains(nested.stdout, "add\n") {
+		t.Errorf("help action completion = %+v", nested)
+	}
 
 	dir := t.TempDir()
 	write(t, dir, "fake-tag", `[ "$1" = __complete ] && printf 'tag-value\tfrom extension\n:4\n'`)
