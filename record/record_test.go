@@ -2,9 +2,11 @@ package record
 
 import (
 	"bytes"
+	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
 	"io"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -16,6 +18,8 @@ func TestVersion(t *testing.T) {
 	}{
 		{`{"kind":"problem"}`, 1},
 		{`{"kind":"problem","schema_version":1}`, 1},
+		{`{"kind":"problem","schema_version":1.0}`, 1},
+		{`{"kind":"problem","schema_version":1e0}`, 1},
 		{`{"kind":"problem","schema_version":3}`, 3},
 		{`{"kind":"problem","schema_version":0}`, 0},
 		{`{"kind":"problem","schema_version":-1}`, 0},
@@ -66,6 +70,19 @@ func TestDecodeChecksVersionAndPreservesExtra(t *testing.T) {
 	}
 }
 
+func TestDecodeAcceptsSchemaIntegerNotation(t *testing.T) {
+	rec := Rec{Kind: "version", Line: 1, Raw: []byte(
+		`{"kind":"version","schema_version":1.0,"version":"dev","schema_versions":{"version":1e0,"item":30e-1},"format":2.0}`,
+	)}
+	var version VersionInfo
+	if err := rec.Decode(&version, 1); err != nil {
+		t.Fatal(err)
+	}
+	if version.SchemaVersion != 1 || version.SchemaVersions["item"] != 3 || version.Format != 2 {
+		t.Fatalf("unexpected decoded version: %+v", version)
+	}
+}
+
 func TestEmitProblem(t *testing.T) {
 	var out bytes.Buffer
 	p := Problem{Rule: "input", Level: Error, Message: "bad", Command: "scan"}
@@ -112,5 +129,58 @@ func TestRecordsReadPastProblem(t *testing.T) {
 	}
 	if strings.Join(got, ",") != "problem,problem,other" {
 		t.Fatalf("did not read whole stream: %v", got)
+	}
+}
+
+func TestSharedMetadataRoundTrip(t *testing.T) {
+	tests := []struct {
+		name string
+		raw  string
+		dst  Record
+	}{
+		{
+			"command",
+			`{"kind":"command","name":"tag","source":"extension","summary":"Tag items","reads":["item"],"emits":["problem"],"roles":["filter"],"requires":{"schema_versions":{"item":{"min":2,"x-future":true}},"x-future":1},"x-extra":{"keep":true}}`,
+			&Command{},
+		},
+		{
+			"version",
+			`{"kind":"version","version":"dev","schema_versions":{"version":1,"item":2},"x-extra":{"keep":true}}`,
+			&VersionInfo{},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := Rec{Kind: tt.name, Raw: []byte(tt.raw), Line: 1}
+			if err := rec.Decode(tt.dst, 1); err != nil {
+				t.Fatal(err)
+			}
+			var out bytes.Buffer
+			if err := Emit(&out, tt.dst); err != nil {
+				t.Fatal(err)
+			}
+			var before, after map[string]jsontext.Value
+			if err := json.Unmarshal([]byte(tt.raw), &before); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal(bytes.TrimSpace(out.Bytes()), &after); err != nil {
+				t.Fatal(err)
+			}
+			for key, value := range before {
+				var oldValue, newValue any
+				if err := json.Unmarshal(value, &oldValue); err != nil {
+					t.Fatal(err)
+				}
+				if err := json.Unmarshal(after[key], &newValue); err != nil {
+					t.Fatal(err)
+				}
+				if !reflect.DeepEqual(oldValue, newValue) {
+					t.Errorf("member %q changed: %s -> %s", key, value, after[key])
+				}
+			}
+			if string(after["schema_version"]) != "1" {
+				t.Errorf("schema_version = %s, want 1", after["schema_version"])
+			}
+		})
 	}
 }
