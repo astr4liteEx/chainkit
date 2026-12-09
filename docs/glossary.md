@@ -39,6 +39,23 @@ _Avoid_: project, engagement folder, workspace
 One issue found during a test and recorded in an rpt report.
 _Avoid_: issue, vuln, vulnerability, scanner result
 
+**Report page**:
+Report-level prose, such as an executive summary, methodology or conclusions,
+stored as a Markdown file in `pages/`. It has a title and an ID, and the report
+config orders pages around the findings.
+_Avoid_: front matter, chapter, appendix finding
+
+**Scope row**:
+One entry of the agreed scope in an rpt report's `scope.csv`: a host, address
+range or wildcard domain, optionally narrowed by port and protocol.
+_Avoid_: scope item, asset, in-scope host
+
+**Target** (report target):
+One place a finding was found, attributed to a scope row: the row's ID, where
+inside it when needed, and optionally a port and protocol. A finding has one
+or more targets.
+_Avoid_: asset, affected host (in data), endpoint
+
 **Report asset**:
 Evidence as an assembled rpt report gives it: its reference as written, its
 path in the report, its absolute file, and its media type.
