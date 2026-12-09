@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Test conformance, build the sibling checkouts, then exercise their pipelines.
+# Test shared code and conformance, then exercise the sibling pipelines.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -16,6 +16,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s conformance -v
 
 echo "== shared schema tests"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s schema -v
+
+echo "== Go tests"
+go test -race -count=1 ./...
 
 echo "== build rpt"
 (cd "$tools/rpt" && go build -o "$tools/bin/rpt" ./cmd/rpt)

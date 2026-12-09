@@ -1,0 +1,9 @@
+[1;35m# Reading example[m
+A long paragraph describes an example host and its service so the same source record exercises different terminal widths without changing its content.
+
+日本語 and é are measured in screen cells, with a literal escape \x1b[2J made visible.
+  An indented example stays as written even when its line is wider than the chosen terminal width.
+
+[2m```sh[m
+printf 'the code is not wrapped even when the terminal is very narrow and this line is much too long'
+[2m```[m
