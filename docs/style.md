@@ -145,7 +145,7 @@ required for every tool; protocol §3 and §4 specify the shared contract.
 
 ## 6. Extensibility
 
-**S6.1** There are four ways to extend a tool, in order of preference. Pick the first one that works.
+**S6.1** The first four approaches below are ways to extend a tool, in order of preference. Pick the first one that works. Libraries and SDKs support those approaches.
 
 ### 6.1 Downstream tools and jq
 
