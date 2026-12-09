@@ -107,3 +107,10 @@ from it to install the prebuilt binaries without Go. Archive installers are
 deliberately non-executable so executable-discovery installers do not treat
 them as tools. Tool-specific installation of non-binary assets may need an
 additional hook; the common installer does not yet provide one.
+
+The reusable workflows in `.github/workflows/` run a tool's `scripts/check.sh`
+and build/publish its tagged archives. Callers must use the same chainkit ref
+for the reusable release workflow and its script checkout. When chainkit is
+private, the caller must pass a read token as `chainkit-read-token` and enable
+access to the reusable workflows. These workflows describe a future release;
+running the local archive tests neither creates a tag nor publishes anything.
