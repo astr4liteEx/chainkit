@@ -1,9 +1,11 @@
 # chainkit
 
 Shared infrastructure for the tools rebuild. The rules are in
-[docs/protocol.md](docs/protocol.md) and [docs/style.md](docs/style.md), the
-conformance runner is in `conformance/`, and the first integration test
-exercises the Nessus-to-report chain using the sibling checkouts.
+[docs/protocol.md](docs/protocol.md) and [docs/style.md](docs/style.md), how
+the tools draw on a terminal is in
+[docs/design/terminal.md](docs/design/terminal.md), the conformance runner is
+in `conformance/`, and the first integration test exercises the
+Nessus-to-report chain using the sibling checkouts.
 
 Run the full check from this directory:
 

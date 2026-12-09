@@ -113,6 +113,12 @@ listing and completion from that entry, so they cannot drift apart.
 
 ### Styling
 
+How the rules below are drawn — colours, severities, tables, detail views,
+help, problems and widths — is described once in
+[design/terminal.md](design/terminal.md), whose rule IDs begin with **T**.
+chainkit's `term` package is its only implementation; a tool writes no escape
+codes of its own.
+
 - **S4.10** Use the terminal's own colours (the 16 ANSI colours), not a fixed palette. Colour severities consistently across tools.
 - **S4.11** `NO_COLOR` (set to anything non-empty) and `TERM=dumb` turn colour off and keep the layout. Piped output is never styled.
 - **S4.12** Wrap prose at 80 columns, or at the terminal's width when it's narrower. Size tables to the terminal's width.
