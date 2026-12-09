@@ -65,8 +65,10 @@ relabel those existing findings as one of P1.11's values.
 
 A `version` record's `schema_version` identifies the `version` kind itself;
 like any other kind, its absence means 1. Its required `schema_versions` map
-instead gives the current positive integer schema version emitted for each
-kind the tool may emit. For example:
+instead gives the current positive integer schema version for each kind the
+tool's built-in commands may newly produce. Forwarded records and the output
+of separately dispatched extensions are not included on that basis. For
+example:
 
 ```json
 {"kind":"version","schema_version":1,"version":"1.2.0","schema_versions":{"command":1,"problem":1,"version":1,"finding":3},"format":2}
@@ -83,9 +85,12 @@ integers; either may be omitted, and a kind not listed is unconstrained.
 Every listed kind must be present in the host advertisement and within its
 range. A missing kind or advertisement, invalid range (including min greater
 than max), or unparseable advertisement is unknown, treated as incompatible
-and reported by the dispatcher's existing listing and warning behavior. A
-reader still refuses any version it does not know. `requires.format` remains
-a separate rpt report-format range. The old tool-wide
+and reported by the dispatcher's existing listing and warning behavior.
+Unrecognized requirement or range members also make compatibility unknown;
+preserve them rather than assuming they impose no constraint. A reader still
+refuses any version it does not know. `requires.format` remains a separate
+rpt report-format range; a missing or invalid advertised format is
+incompatible when the range is required. The old tool-wide
 `requires.schema_version` is rejected, not interpreted as a per-kind range.
 
 ### Legacy rpt records
@@ -96,7 +101,8 @@ the tool-wide value. Under P1.5, absence is 1, and an isolated value 3 might
 instead mean the record kind's version 3. Neither identifies a legacy record.
 
 Identify a legacy capture only by trusted out-of-band provenance, such as a
-known producer build and capture manifest; quarantine ambiguous data. Preserve
+known producer build and capture manifest; quarantine inputs whose legacy
+status matters but is ambiguous. Preserve
 the original, validate known rpt-owned records against the appropriate legacy
 schemas, then explicitly label those known v3 records, including embedded
 records. Never stamp unknown or extension-owned kinds. Transform legacy

@@ -18,7 +18,7 @@
     },
     "schema_versions": {
       "type": "object",
-      "description": "Current schema version for each kind the tool may emit, not the versions it can read.",
+      "description": "Current schema version of each kind the tool's built-ins may newly produce, not forwarded or extension output or the versions it can read.",
       "propertyNames": {"pattern": "\\S"},
       "properties": {
         "version": {"type": "integer", "const": 1}

@@ -94,6 +94,9 @@ class MetadataTests(Fixture):
         self.assert_rules(invalid_range, "S2.15")
         self.assertTrue(any("min exceeds max" in item for item in invalid_range.failed))
 
+    def test_extension_output_does_not_belong_in_the_host_advertisement(self):
+        self.assertEqual(self.metadata("extension-output").failed, [])
+
     def test_missing_schema_is_reported_as_blocked(self):
         results = conformance.Results()
         with mock.patch("pathlib.Path.read_text", side_effect=FileNotFoundError("missing")):

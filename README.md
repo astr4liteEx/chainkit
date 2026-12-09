@@ -54,7 +54,7 @@ conformant tool that can be told to break one promise at a time.
 
 The shared schemas are in `schema/`. The runner validates `help --json` and
 `version --json` against the `command` and `version` schemas and checks
-advertisements for the output kinds listed in help. It reports schema checks as
+advertisements for the built-in output kinds listed in help. It reports schema checks as
 blocked if a schema or the Python `jsonschema` package is unavailable. The
 per-kind version and legacy migration rules are in `docs/protocol.md`.
 

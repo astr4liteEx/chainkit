@@ -54,7 +54,7 @@
   "$defs": {
     "requires": {
       "type": "object",
-      "description": "Versions of host output kinds and, for rpt, the report format the extension works with. A missing requirement is unconstrained.",
+      "description": "Versions of host output kinds and, for rpt, the report format the extension works with. A missing requirement is unconstrained; unrecognized requirement or range members make compatibility unknown.",
       "properties": {
         "schema_version": false,
         "schema_versions": {

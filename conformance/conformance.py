@@ -351,7 +351,7 @@ def metadata(box, results, extra_commands=()):
         advertised = records[0]["schema_versions"]
         emitted = {"command", "version"}
         for command in commands:
-            if strings(command.get("emits")):
+            if command.get("source") == "builtin" and strings(command.get("emits")):
                 emitted.update(command["emits"])
         missing = sorted(emitted - advertised.keys())
         results.check("S2.16", "advertised output kinds", not missing,

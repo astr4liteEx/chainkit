@@ -315,6 +315,9 @@ def cmd_help(args):
         for member in ("input", "output", "roles", "reads", "emits"):
             if member in described:
                 value[member] = described[member]
+        if name == "filter" and broken("extension-output"):
+            value["source"] = "extension"
+            value["emits"] = ["x-extension-output"]
         if broken("command-schema"):
             value.pop("source")
         if broken("compat-range"):
