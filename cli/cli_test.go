@@ -125,6 +125,11 @@ func TestDescribeBuiltinsAndRoot(t *testing.T) {
 	if emits, _ := doc["emits"].([]any); !slices.Equal(emits, []any{"item", "problem"}) {
 		t.Errorf("emits = %v", doc["emits"])
 	}
+	read := run(t, tool, "read", "--describe")
+	readDocs := documents(t, read.stdout)
+	if len(readDocs) != 1 || readDocs[0]["usage"] != "fake read <file>" {
+		t.Fatalf("top-level usage = %v", readDocs)
+	}
 	if *ran != 0 {
 		t.Fatalf("--describe ran %d commands", *ran)
 	}

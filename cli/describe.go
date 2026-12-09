@@ -80,10 +80,12 @@ func forms(c *cobra.Command) []string {
 		return lines
 	}
 	parent := commandName(c.Parent())
-	if parent == c.Root().Name() {
-		parent = ""
+	parts := []string{c.Root().Name()}
+	if parent != c.Root().Name() {
+		parts = append(parts, parent)
 	}
-	return []string{strings.TrimSpace(strings.Join([]string{c.Root().Name(), parent, c.Use}, " "))}
+	parts = append(parts, c.Use)
+	return []string{strings.TrimSpace(strings.Join(parts, " "))}
 }
 
 // list splits a comma-separated annotation. Empty members and duplicates
