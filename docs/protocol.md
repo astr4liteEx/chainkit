@@ -65,7 +65,10 @@ The version default is a breaking change for existing data: current rpt
 schemas are at version 3, but most rpt records do not carry
 `schema_version`. Under P1.5 those unversioned records mean version 1, not
 version 3. Migration must address this before existing rpt streams can be
-treated as version 3; do not silently infer 3 from an absent member.
+treated as version 3; do not silently infer 3 from an absent member. The
+current rpt `version` record also uses `schema_version` for the emitting
+tool's record schemas, not for the `version` kind itself. The shared kind's
+migration must address that difference rather than silently conflating them.
 
 ## 2. Streams and roles
 
