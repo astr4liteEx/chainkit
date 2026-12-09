@@ -1,0 +1,6 @@
+id,host
+S-1,DC01
+S-2,web01.example.test
+S-3,ws042.example.test
+S-4,192.0.2.1
+S-5,192.0.2.77

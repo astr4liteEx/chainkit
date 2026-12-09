@@ -27,13 +27,13 @@ Run the full check from this directory:
 ../../refactor/box/run scripts/check.sh
 ```
 
-The check builds `nessie`, `kb`, and `rpt` from their sibling repositories
-into `../bin`, then runs the tests in `chains/`. It needs Go 1.27, Rust 1.99,
-Python 3.9 or newer with `jsonschema` 4.25.1, and jq 1.7 or newer. The
-container provides these. It uses the checked-in scanner and
-KB fixtures, an ephemeral loopback fake KB, and temporary home, cache, and
-report directories. No running service, credentials, real scan, or existing
-report is needed.
+The check builds `nessie`, `kb`, `rpt`, `inventory` and `assetcycle` from
+their sibling repositories into `../bin`, then runs the tests in `chains/`.
+It needs Go 1.27, Python 3.9 or newer with `jsonschema` 4.25.1, and jq 1.7 or
+newer. The container provides these. It uses the checked-in scanner and KB
+fixtures, an ephemeral loopback fake KB, and temporary home, cache, inventory
+and report directories. No running service, credentials, real scan, existing
+inventory or existing report is needed.
 
 The finding chain checks all 14 fixture results against nine matched findings,
 including repeated targets, the omitted zero port and unsupported protocol,
@@ -46,6 +46,15 @@ filter, so the truncated chain still carries its findings and the upstream
 problem to the writer, which is a sink: it must exit 1 and change nothing.
 The finding writer also receives scoped findings followed by the error
 directly, so its all-or-nothing rule is tested independently of the filter.
+
+The phase 8 workflow chain imports a whole fixture network with `nessie
+assets`, checks every component with `assetcycle check`, verifies them, checks
+again and imports the assessments as `inventory-assessment`. It then compares
+two `inventory summary` runs byte for byte, matches the four table findings
+with `kb match`, adds them to a report, and refreshes only the section
+**Outdated and unsupported** for every finding. Hand-written descriptions and
+remediations survive each refresh, a second refresh is byte-identical, and an
+invalid summary stream leaves the report unchanged.
 
 ## Conformance
 

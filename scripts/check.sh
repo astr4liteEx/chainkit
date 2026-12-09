@@ -33,6 +33,10 @@ echo "== build kb"
 (cd "$tools/knowledge-base" && go build -o "$tools/bin/kb" ./cmd/kb)
 echo "== build nessie"
 (cd "$tools/nessie" && go build -o "$tools/bin/nessie" ./cmd/nessie)
+echo "== build inventory"
+(cd "$tools/inventory" && go build -o "$tools/bin/inventory" ./cmd/inventory)
+echo "== build assetcycle"
+(cd "$tools/assetcycle" && go build -o "$tools/bin/assetcycle" ./cmd/assetcycle)
 
 echo "== chain tests"
 cd "$root"

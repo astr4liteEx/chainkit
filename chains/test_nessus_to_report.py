@@ -40,26 +40,39 @@ PLUGIN_IDS = {str(row[0]) for row in EXPECTED}
 
 
 def seeded_definitions():
-    """Serve the checked-in key and finding emit, not a rewritten template."""
-    key_text = (KB / "seed/keys.yaml").read_text().split("\n- name:", 1)[0]
-    key = {}
-    for line in key_text.splitlines():
-        name, value = line.removeprefix("- ").strip().split(": ", 1)
-        key[name] = value.strip("'\"")
-    if key["name"] != "nessus.plugin_id":
-        raise ValueError("the first seeded key is no longer nessus.plugin_id")
-    key.update(kind="kb-key", schema_version=1)
+    """Serve the checked-in keys and emit templates, not rewritten copies."""
+    keys = {}
+    source = (KB / "seed/keys.yaml").read_text()
+    blocks = source.split("\n- name:")
+    first = blocks[0].removeprefix("- name:")
+    for block in [first, *blocks[1:]]:
+        lines = block.splitlines()
+        name = lines[0].strip()
+        key = {}
+        for line in lines[1:]:
+            line = line.strip()
+            if not line or ": " not in line:
+                continue
+            field, value = line.split(": ", 1)
+            key[field] = value.strip("'\"")
+        if not key.get("input"):
+            continue
+        key.update(kind="kb-key", schema_version=1, name=name)
+        keys[name] = key
 
-    # The golden response supplies the other type fields; the emit itself is
-    # taken from the live seed so this test notices changes to that template.
+    # The golden response supplies the other type fields; the emits themselves
+    # are taken from the live seed so this test notices changes to those
+    # templates.
     typ = json.loads(
         (KB / "internal/server/testdata/golden/type.json").read_text()
     )
-    source = (KB / "seed/types/report-finding.yaml").read_text()
-    template = source.split("    template: |\n", 1)[1].split("\nchecks:", 1)[0]
-    finding = next(e for e in typ["emits"] if e["name"] == "finding")
-    finding["template"] = textwrap.dedent(template).strip() + "\n"
-    return key, typ
+    types = (KB / "seed/types/report-finding.yaml").read_text()
+    for emit, end in (("finding", "  - name: table\n"), ("table", "\nchecks:")):
+        block = types.split(f"  - name: {emit}\n", 1)[1].split(end, 1)[0]
+        template = block.split("    template: |\n", 1)[1]
+        item = next(e for e in typ["emits"] if e["name"] == emit)
+        item["template"] = textwrap.dedent(template).strip() + "\n"
+    return keys, typ
 
 
 def fixture_entries():
@@ -95,8 +108,9 @@ class FakeKB(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        if self.path == "/api/v1/keys/nessus.plugin_id":
-            self.respond(self.server.key)
+        if self.path.startswith("/api/v1/keys/"):
+            name = self.path.removeprefix("/api/v1/keys/")
+            self.respond(self.server.keys[name])
         elif self.path == "/api/v1/types/report-finding":
             self.respond(self.server.typ)
         else:
@@ -107,18 +121,18 @@ class FakeKB(http.server.BaseHTTPRequestHandler):
             self.respond({"error": "unexpected POST " + self.path}, 500)
             return
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        if data.get("key") != "nessus.plugin_id" or data.get("type") != "report-finding":
+        key = data.get("key")
+        if key not in self.server.keys or data.get("type") != "report-finding":
             self.respond({"error": "unexpected lookup"}, 500)
             return
+        entries = self.server.entries.get(key, {})
         self.respond(
             {
                 "matches": [
                     {
                         "value": value,
                         "entries": (
-                            [self.server.entries[value]]
-                            if value in self.server.entries
-                            else []
+                            [entries[value]] if value in entries else []
                         ),
                     }
                     for value in data["values"]
@@ -153,8 +167,8 @@ class NessusReportChain(unittest.TestCase):
         self.home = self.root / "home"
         self.home.mkdir()
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeKB)
-        self.server.key, self.server.typ = seeded_definitions()
-        self.server.entries = fixture_entries()
+        self.server.keys, self.server.typ = seeded_definitions()
+        self.server.entries = {"nessus.plugin_id": fixture_entries()}
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.addCleanup(self.stop_server)
@@ -294,7 +308,9 @@ class NessusReportChain(unittest.TestCase):
             plugin = kb["slug"].removeprefix("fixture-")
             self.assertIn(plugin, PLUGIN_IDS)
             self.assertNotIn(plugin, actual)
-            self.assertEqual(kb["id"], self.server.entries[plugin]["id"])
+            self.assertEqual(
+                kb["id"], self.server.entries["nessus.plugin_id"][plugin]["id"]
+            )
             actual[plugin] = collections.Counter()
             for target in finding["targets"]:
                 if "port" in target:
