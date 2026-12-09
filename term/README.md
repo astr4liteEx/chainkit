@@ -34,7 +34,9 @@ streaming command.
 written); its result is cleaned before drawing. `SharedKinds` covers chainkit's
 own kinds, and a tool appends its kinds in table order.
 
-All data passed to public drawing functions is cleaned for terminal safety.
+Data drawn through the record, table, detail and diagnostic helpers is cleaned
+for terminal safety. The exceptions are explicitly pre-styled input:
+`ReadingView.Record` facts and `Detail.Line`; clean data put there yourself.
 Cleaning is **not secret redaction**: use `SecretPreview` (T9.6) rather than
 drawing a secret. `CellWidth` and `Cut` take unstyled data, not a string
 containing the package's own escape sequences.
