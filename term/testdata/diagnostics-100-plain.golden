@@ -1,0 +1,15 @@
+warning[spell/SpellCheck] Did you mean to spell `recieved` this way?
+  --> sample.md:2:12
+   |
+ 2 | The client recieved a reset email.
+   |            ^^^^^^^^
+
+error[input] line is not a JSON object
+
+error[width/wide] the first character is wide
+  --> sample.md:3:1
+   |
+ 3 | 日本語のテキスト
+   | ^^
+
+2 errors, 1 warning

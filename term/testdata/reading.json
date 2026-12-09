@@ -1,0 +1,6 @@
+{
+  "id": "F-001",
+  "title": "Expired certificate",
+  "facts": "high  ·  S-02",
+  "body": "# A heading\nthe certificate expired and needs renewal before the audit\n\n```text\ncode stays  as written\n```\n"
+}

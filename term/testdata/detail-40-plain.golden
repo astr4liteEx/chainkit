@@ -1,0 +1,23 @@
+Expired certificate
+F-001  ·  high  ·  S-02
+scope: S-02
+details
+The certificate expired three months ago
+and must be renewed before the audit.
+## Details
+It was issued for `example.test` and
+nothing else.
+
+```text
+code stays  as written
+```
+  - first item
+  - a much longer item that wraps at the
+    reading width so the hanging indent
+    is visible
+- old value
++ new value
+checks
+  spell        failed    2 problems
+    recieved is misspelled
+  schema       passed

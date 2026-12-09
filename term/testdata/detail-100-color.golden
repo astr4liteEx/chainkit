@@ -1,0 +1,20 @@
+[1mExpired certificate[m
+F-001[2m  ·  [mhigh[2m  ·  [mS-02
+[2mscope:[m S-02
+[1mdetails[m
+The certificate expired three months ago and must be renewed before the audit.
+[1;35m## Details[m
+It was issued for `example.test` and nothing else.
+
+[2m```text[m
+code stays  as written
+[2m```[m
+  - first item
+  - a much longer item that wraps at the reading width so the hanging indent is
+    visible
+[31m- old value[m
+[32m+ new value[m
+[1mchecks[m
+  spell        [31mfailed[m    [2m2 problems[m
+    [2mrecieved is misspelled[m
+  schema       [32mpassed[m
