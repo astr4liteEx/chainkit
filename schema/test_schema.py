@@ -9,6 +9,9 @@ from jsonschema import Draft202012Validator
 
 
 ROOT = Path(__file__).resolve().parent
+KINDS = ("problem", "command", "version",
+         "observation", "host", "service", "component")
+SHARED_KINDS = ("observation", "host", "service", "component")
 ROLES = ("source", "filter", "converter", "checker", "sink", "renderer")
 PROBLEM = {
     "kind": "problem", "rule": "input", "level": "error",
@@ -22,13 +25,20 @@ VERSION = {
     "kind": "version", "version": "dev",
     "schema_versions": {"version": 1, "command": 1, "problem": 1, "item": 3},
 }
+OBSERVATION = {
+    "kind": "observation", "scanner": "nessus", "check_id": "1",
+    "title": "t", "target": {"host": "h"},
+}
+HOST = {"kind": "host", "hostname": "h"}
+SERVICE = {"kind": "service", "hostname": "h", "port": 1, "protocol": "tcp"}
+COMPONENT = {"kind": "component", "type": "software", "hostname": "h", "product": "p"}
 
 
 class SharedSchemas(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.schemas = {}
-        for kind in ("problem", "command", "version"):
+        for kind in KINDS:
             schema = json.loads((ROOT / f"{kind}.schema.json").read_text())
             Draft202012Validator.check_schema(schema)
             cls.schemas[kind] = schema
@@ -50,9 +60,14 @@ class SharedSchemas(unittest.TestCase):
                 self.assertTrue(schema["additionalProperties"])
 
     def test_every_kind_accepts_the_v1_default_and_unknown_members(self):
-        for kind, original in (("problem", PROBLEM), ("command", COMMAND), ("version", VERSION)):
+        originals = {
+            "problem": PROBLEM, "command": COMMAND, "version": VERSION,
+            "observation": OBSERVATION, "host": HOST,
+            "service": SERVICE, "component": COMPONENT,
+        }
+        for kind in KINDS:
             with self.subTest(kind=kind):
-                record = copy.deepcopy(original)
+                record = copy.deepcopy(originals[kind])
                 record["x-example"] = {"nested": [1, {"keep": True}]}
                 self.valid(kind, record)
                 record["schema_version"] = 1
@@ -138,6 +153,25 @@ class SharedSchemas(unittest.TestCase):
                 self.invalid("version", dict(VERSION, **change))
         legacy = {"kind": "version", "version": "dev", "schema_version": 3, "format": 2}
         self.invalid("version", legacy)
+
+    def test_every_kind_has_shared_valid_and_invalid_cases(self):
+        for kind in SHARED_KINDS:
+            for group in ("valid", "invalid"):
+                with self.subTest(kind=kind, group=group):
+                    paths = sorted((ROOT / "testdata" / kind / group).glob("*.json"))
+                    self.assertTrue(paths, f"no {group} examples for {kind}")
+
+    def test_shared_valid_cases(self):
+        for kind in SHARED_KINDS:
+            for path in sorted((ROOT / "testdata" / kind / "valid").glob("*.json")):
+                with self.subTest(case=str(path.relative_to(ROOT))):
+                    self.valid(kind, json.loads(path.read_text()))
+
+    def test_shared_invalid_cases(self):
+        for kind in SHARED_KINDS:
+            for path in sorted((ROOT / "testdata" / kind / "invalid").glob("*.json")):
+                with self.subTest(case=str(path.relative_to(ROOT))):
+                    self.invalid(kind, json.loads(path.read_text()))
 
 
 if __name__ == "__main__":

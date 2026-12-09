@@ -59,6 +59,11 @@ checks as blocked if a schema or the Python `jsonschema` package is
 unavailable. The per-kind version and legacy migration rules are in
 `docs/protocol.md`.
 
+`schema/testdata/<kind>/{valid,invalid}/*.json` holds language-neutral cases
+for the shared `observation`, `host`, `service` and `component` kinds. The
+Python schema tests load every case, and the Go type tests can use the same
+files when those types land. Each invalid case isolates one broken rule.
+
 `specs/` covers `rpt`, `nessie`, `kb`, `themis` and the two plugins that read
 records, `rpt-redact` and `rpt-render-md`. The last three need state a spec
 cannot create on its own, so they name it by absolute path in `env`: the
