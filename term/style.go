@@ -70,6 +70,21 @@ func (s Style) Severity(level string) string {
 	return s.render(severityPaints[level], CleanLine(level))
 }
 
+// SeverityColour reports the colour and bold flag used for a standard
+// severity word (T3.1). It lets an interactive view reuse the same palette
+// without copying it. An unknown word has no colour.
+func SeverityColour(level string) (colour string, bold, ok bool) {
+	p, ok := severityPaints[level]
+	return p.color, p.bold, ok
+}
+
+// StateColour reports the colour used for a standard state word (T3.4).
+// An unknown word has no colour.
+func StateColour(state string) (colour string, ok bool) {
+	p, ok := statePaints[state]
+	return p.color, ok
+}
+
 // ProblemLevel draws error or warning, or an unknown word plain (T3.3).
 func (s Style) ProblemLevel(level string) string {
 	return s.render(problemPaints[level], CleanLine(level))

@@ -31,6 +31,31 @@ func TestSeverityAndProblemStyles(t *testing.T) {
 	}
 }
 
+func TestExportedColoursMatchTheDrawing(t *testing.T) {
+	want := map[string]struct {
+		colour string
+		bold   bool
+	}{
+		"critical": {"1", true}, "high": {"208", true}, "medium": {"3", false},
+		"low": {"4", false}, "info": {"8", false},
+	}
+	for word, w := range want {
+		colour, bold, ok := SeverityColour(word)
+		if !ok || colour != w.colour || bold != w.bold {
+			t.Errorf("SeverityColour(%q) = %q, %v, %v; want %q, %v", word, colour, bold, ok, w.colour, w.bold)
+		}
+	}
+	if _, _, ok := SeverityColour("custom"); ok {
+		t.Error("SeverityColour accepted an unknown word")
+	}
+	if colour, ok := StateColour("ready"); !ok || colour != "2" {
+		t.Errorf("StateColour(ready) = %q, %v", colour, ok)
+	}
+	if _, ok := StateColour("custom"); ok {
+		t.Error("StateColour accepted an unknown word")
+	}
+}
+
 func TestStateStyles(t *testing.T) {
 	groups := map[string][]string{
 		"32": {"ready", "passed", "applied", "published", "ok", "supported", "fixed"},

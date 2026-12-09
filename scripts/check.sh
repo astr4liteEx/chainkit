@@ -24,6 +24,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s schema -v
 echo "== Go tests"
 go test -race -count=1 ./...
 
+echo "== TUI tests"
+(cd "$root/tui" && go test -race -count=1 ./...)
+
 echo "== build rpt"
 (cd "$tools/rpt" && go build -o "$tools/bin/rpt" ./cmd/rpt)
 echo "== build kb"

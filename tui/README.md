@@ -1,0 +1,59 @@
+# chainkit/tui
+
+The parts two Bubble Tea interfaces share: themes, key bindings, lists, forms,
+the command palette and copying. It is a **separate Go module**
+(`github.com/astr4liteEx/chainkit/tui`) so the command-line tools that import
+`chainkit` do not depend on Bubble Tea.
+
+It knows nothing about reports or inventories. A view passes in its own data,
+and `Item.Data` keeps the caller's record. Terminal text is cleaned and
+measured through `chainkit/term`; severities and states use the same words and
+colours as the command line (T2.11, T3.1–T3.4).
+
+## Layout
+
+| File | What it provides |
+| --- | --- |
+| `theme.go` | `Theme`, `Colour`, 11 tokens, `Profile`, built-ins `charm`/`terminal`/`light`, severity names/globs/scale, selected and badge styles |
+| `theme_file.go` | `ThemeSpec`, `ParseThemeSpec`, `LoadThemeFile`, `ThemeNames`; a bad part falls back and is reported, never fatal |
+| `keys.go` | `Key` notation, `KeyFrom(tea.KeyPressMsg)`, actions/scopes, rpt-tui's default catalog, `NewBindings` with rebinding and clash resolution |
+| `list.go` | `List` cursor, selection that survives `SetItems`, scrolling, `Row`, panel `View`, `CountLine` |
+| `form.go` | text/file/choice/flag/scope fields, defaults, required fields, paste, `Env`, `Label`, `View` |
+| `palette.go` | `Entry`/`Kind`, recents, ranking, folds, `Row`, `ArgLine`, `Palette` state and `View` |
+| `copy.go` | OSC 52, the 1 MiB limit, `CopyTarget` and problem/file/line helpers |
+| `styled.go` | ANSI-aware cutting and measuring for already-styled text |
+
+## Using it in a view
+
+```go
+theme, problems := tui.ThemeByName(themeName, configDir, tui.ProfileFromEnv(os.Getenv))
+bindings := tui.NewBindings(append(tui.CommonCatalog(), myActions...), keySettings, hotkeys)
+list := tui.NewList(tui.Item{ID: "A-1", Title: "Gateway"})
+form := tui.NewForm([]tui.Field{{Name: "NOTE", Label: "Note", Kind: tui.FieldText, Required: true}})
+palette := &tui.Palette{Entries: entries, Kinds: myKinds, Prefix: "inventory"}
+```
+
+Key messages go through `bindings.ActionMsg(msg, panel)`; the shared list
+actions can then go to `list.HandleAction(action)`. A form returns
+`OutcomeRun`, `OutcomeBack` or `OutcomePick`; its `Env` values are ready for
+the command. A palette returns an entry and either runs it at once or an
+`ArgLine` to edit. `CopyTo(w, target, reference)` writes the OSC 52 sequence
+and returns the toast text.
+
+Panel names are strings, so an application names its own views. The
+`tui.Panel*` constants and `RptTUICatalog()` are rpt-tui's names and keys, kept
+for the Go rewrite. Inventory views use `CommonCatalog()` and add their own
+actions.
+
+## Testing
+
+```sh
+go test ./...
+```
+
+The tests are headless. They cover notation round-trips, every default binding,
+rebinding and clash cases, theme files and profiles, list scrolling, form
+keyboard behaviour, palette ranking and folds, copying, and byte-exact
+`testdata/*.golden` layouts. No test needs a terminal or tmux. `go test` from
+the parent module does not include this one because it is a separate module;
+`scripts/check.sh` runs it explicitly.
