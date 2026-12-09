@@ -1,0 +1,30 @@
+{
+  "streams": [
+    {
+      "name": "filter",
+      "role": "filter",
+      "args": ["filter"],
+      "stdin": "records.jsonl",
+      "large": "large.jsonl",
+      "nested": "records.jsonl"
+    },
+    {
+      "name": "store",
+      "role": "sink",
+      "args": ["store"],
+      "stdin": "records.jsonl",
+      "large": "large.jsonl",
+      "nested": "records.jsonl",
+      "readback": ["dump"]
+    }
+  ],
+  "sources": [
+    {
+      "name": "read",
+      "args": ["read", "$WORK/source.txt"],
+      "file": "source.txt",
+      "stdin": "source.txt",
+      "truncate": 4
+    }
+  ]
+}

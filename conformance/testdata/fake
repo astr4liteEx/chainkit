@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""A conformant chainable tool, used to test the conformance runner itself.
+
+This is not a real tool and nothing depends on it: it is the behaviour the
+runner must accept. Promises to break are named, separated by commas, in
+$CHAINKIT_FAKE_BREAK or in a `<program>.break` file beside the program, so
+a test can check that the runner names the broken rule. The runner's sandbox
+keeps no environment of its own, so its tests copy this file and write that
+sibling file.
+
+Commands: filter (filter), store (sink), dump and read (source). Its input
+format for `read` is lines of `item <id>`, closed by a final `end` line; a
+file without that line is truncated.
+"""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+NAME = Path(sys.argv[0]).name
+
+
+def wanted_breaks():
+    names = os.environ.get("CHAINKIT_FAKE_BREAK", "")
+    beside = Path(sys.argv[0]).resolve().with_name(NAME + ".break")
+    if beside.exists():
+        names += "," + beside.read_text()
+    return {name.strip() for name in names.replace("\n", ",").split(",") if name.strip()}
+
+
+BREAKS = wanted_breaks()
+ITEM = "x-fake-item"
+STORE = "store.jsonl"
+LIMIT = 16 * 1024 * 1024
+
+DESCRIPTIONS = {
+    "": {
+        "summary": "A fake tool, for the conformance runner's own tests",
+        "usage": "fake <command>",
+    },
+    "filter": {
+        "summary": "Mark fake items and pass everything else through",
+        "usage": "fake filter",
+        "input": "records",
+        "output": "records",
+        "reads": [ITEM],
+        "emits": [ITEM, "problem"],
+        "roles": ["filter"],
+    },
+    "store": {
+        "summary": "Append fake items to store.jsonl",
+        "usage": "fake store",
+        "input": "records",
+        "output": "records",
+        "reads": [ITEM],
+        "emits": ["problem"],
+        "roles": ["sink"],
+    },
+    "dump": {
+        "summary": "Print the records in store.jsonl",
+        "usage": "fake dump",
+        "output": "records",
+        "emits": [ITEM, "problem"],
+        "roles": ["source"],
+    },
+    "read": {
+        "summary": "Read the fake item format and emit records",
+        "usage": "fake read <file>",
+        "input": "text/fake",
+        "output": "records",
+        "emits": [ITEM, "problem"],
+        "roles": ["source"],
+    },
+}
+
+
+def broken(name):
+    return name in BREAKS
+
+
+def write(data):
+    """Write one complete line of bytes (P3.5)."""
+    sys.stdout.buffer.write(data)
+
+
+def record(value):
+    write(json.dumps(value, separators=(",", ":")).encode() + b"\n")
+
+
+def description(command):
+    value = dict(DESCRIPTIONS[command])
+    if command and broken("describe-roles"):
+        value["roles"] = ["writer"]
+    if command and broken("describe-format") and "input" in value:
+        value["input"] = "XML/Fake"
+    if command and broken("describe-emits"):
+        value["emits"] = [1]
+    if broken("describe-summary"):
+        value["summary"] = ""
+    return value
+
+
+def diagnostic(message, path="-", line=None):
+    """One stderr line: <program>: <path>:<line>: <message> (P3.2)."""
+    where = path if line is None else f"{path}:{line}"
+    sys.stderr.write(f"{NAME}: {where}: {message}\n")
+
+
+def problem(message, rule, path="-", line=None, level="error"):
+    value = {"kind": "problem", "path": path, "rule": rule, "level": level,
+             "message": message, "command": NAME}
+    if line is not None:
+        value["line"] = line
+    return value
+
+
+class Reader:
+    """Read JSON Lines leniently, keeping each line's own bytes (P1.1, P1.6)."""
+
+    def __init__(self, handle):
+        self.handle = handle
+        self.pending = []
+        self.status = 0
+        self.stopped = False
+        self.read = 0
+
+    def limit(self):
+        return LIMIT
+
+    def fail(self, message, line):
+        self.status = 1
+        if not broken("truncated-stderr"):
+            diagnostic(message, line=line)
+        if not broken("truncated-problem"):
+            self.pending.append(problem(message, "input", line=line))
+
+    def __iter__(self):
+        for number, raw in enumerate(self.handle, 1):
+            text = raw.rstrip(b"\r\n")
+            self.read += len(raw)
+            if broken("stream-limit") and self.read > 16 * 1024:
+                # A whole-stream cap, which P1.7 forbids for a record reader.
+                self.fail("the input is larger than 16 KiB", number)
+                self.stopped = True
+                return
+            if not text.strip():
+                continue
+            if len(raw) > self.limit():
+                self.fail(f"line is longer than {self.limit()} bytes", number)
+            else:
+                try:
+                    value = json.loads(text)
+                    if not isinstance(value, dict):
+                        raise ValueError("not an object")
+                    yield raw, value
+                    continue
+                except ValueError as exc:
+                    self.fail(f"not a record: {exc}", number)
+            if broken("truncated-continue"):
+                self.stopped = True
+                return
+
+    def flush(self):
+        """Problems come after the good records (P3.2)."""
+        for value in self.pending:
+            record(value)
+        if broken("truncated-exit"):
+            return 0
+        return self.status
+
+
+def cmd_filter(args):
+    if args:
+        diagnostic("filter takes no arguments")
+        return 2
+    reader = Reader(sys.stdin.buffer)
+    for raw, value in reader:
+        kind = value.get("kind")
+        if kind == "problem":
+            if broken("upstream-problem"):
+                continue
+            write(raw)  # unchanged (P3.3)
+            if value.get("level") == "error" and broken("upstream-exit"):
+                reader.status = 1
+            continue
+        if kind != ITEM:
+            if broken("passthrough"):
+                record(dict(sorted(value.items())))
+            else:
+                write(raw)  # byte for byte (P2.7)
+            continue
+        if broken("nested"):
+            value = {key: value[key] for key in ("kind", "id") if key in value}
+        value["x-fake-seen"] = True  # only its own member changes (P1.4)
+        record(value)
+    return reader.flush()
+
+
+def cmd_store(args):
+    if args:
+        diagnostic("store takes no arguments")
+        return 2
+    reader = Reader(sys.stdin.buffer)
+    items, upstream = [], False
+    for raw, value in reader:
+        if value.get("kind") == "problem":
+            if not broken("upstream-problem"):
+                reader.pending.append(value)
+            if value.get("level") == "error":
+                upstream = True
+            continue
+        if value.get("kind") == ITEM:
+            items.append(value)
+    # Everything has been read, so the store changes once or not at all (P3.4).
+    stop = upstream or reader.status != 0 or reader.stopped
+    if stop and not broken("upstream-write"):
+        reader.flush()
+        return 1
+    with open(STORE, "ab") as handle:
+        for value in items:
+            handle.write(json.dumps(value, separators=(",", ":")).encode() + b"\n")
+    status = reader.flush()
+    return 1 if upstream else status
+
+
+def cmd_dump(args):
+    if args:
+        diagnostic("dump takes no arguments")
+        return 2
+    if not Path(STORE).exists():
+        return 0
+    with open(STORE, "rb") as handle:
+        for raw in handle:
+            write(raw)
+    return 0
+
+
+def cmd_read(args):
+    if len(args) != 1:
+        diagnostic("read takes one file")
+        return 2
+    path = args[0]
+    try:
+        data = sys.stdin.buffer.read() if path == "-" else Path(path).read_bytes()
+    except OSError as exc:
+        diagnostic(str(exc), path=path)
+        record(problem(str(exc), "read", path=path))
+        return 3
+    lines = data.decode("utf-8", "replace").splitlines()
+    status = 0
+    for number, line in enumerate(lines, 1):
+        line = line.strip()
+        if not line or line == "end":
+            continue
+        if not line.startswith("item "):
+            status = 1
+            diagnostic(f"not an item: {line!r}", path=path, line=number)
+            record(problem(f"not an item: {line!r}", "parse", path=path, line=number))
+            continue
+        record({"kind": ITEM, "schema_version": 1, "id": line.split(" ", 1)[1]})
+    if not lines or lines[-1].strip() != "end":
+        message = "unexpected end of input"
+        if not broken("source-stderr"):
+            diagnostic(message, path=path, line=len(lines))
+        if not broken("source-problem"):
+            record(problem(message, "parse", path=path, line=len(lines)))
+        if not broken("source-exit"):
+            status = 1
+    return status
+
+
+def cmd_help(args):
+    if "--json" not in args or broken("help-json"):
+        sys.stdout.write(f"usage: {NAME} <command>\n")
+        for name in sorted(DESCRIPTIONS):
+            if name:
+                sys.stdout.write(f"  {name}\t{DESCRIPTIONS[name]['summary']}\n")
+        return 0
+    for name in sorted(DESCRIPTIONS):
+        if not name:
+            continue
+        described = description(name)
+        value = {"kind": "command", "name": name,
+                 "source": "plugin" if broken("command-source") else "builtin",
+                 "summary": described["summary"], "usage": described["usage"]}
+        for member in ("input", "output", "roles"):
+            if member in described:
+                value[member] = described[member]
+        record(value)
+    return 0
+
+
+def cmd_version(args):
+    if "--json" not in args:
+        sys.stdout.write(f"{NAME} 0.0.0-fake\n")
+        return 0
+    value = {"kind": "version", "name": NAME, "version": "0.0.0-fake"}
+    if broken("version-record"):
+        value.pop("kind")
+    record(value)
+    return 0
+
+
+def dispatch(name, args):
+    """Run the first <tool>-<name> on PATH, passing everything on (S6.3, S6.4)."""
+    exe = shutil.which(f"{NAME}-{name}")
+    if not exe:
+        diagnostic(f"unknown command {name}: not built in, and no {NAME}-{name} "
+                   f"on PATH (see {NAME} help)")
+        return 2
+    if broken("extension-version") and args == ["--version"]:
+        sys.stdout.write(f"{NAME} 0.0.0-fake\n")
+        return 0
+    env = dict(os.environ, FAKE_BIN=str(Path(sys.argv[0]).resolve()))
+    return subprocess.call([exe, *args], env=env)
+
+
+COMMANDS = {"filter": cmd_filter, "store": cmd_store, "dump": cmd_dump,
+            "read": cmd_read}
+
+
+def main(argv):
+    if argv[-1:] == ["--describe"] and (len(argv) == 1 or argv[0] in COMMANDS):
+        if broken("describe-slow"):
+            time.sleep(4)
+        if broken("describe-write"):
+            Path("describe-side-effect").write_text("x")
+        if broken("describe-stdin"):
+            sys.stdin.buffer.read()
+        record(description("" if len(argv) == 1 else argv[0]))
+        return 0
+    if argv[:1] == ["help"] or argv[:1] == ["--help"]:
+        return cmd_help(argv[1:])
+    if argv[:1] == ["version"] or argv[:1] == ["--version"]:
+        return cmd_version(argv[1:])
+    if argv and argv[0] in COMMANDS:
+        return COMMANDS[argv[0]](argv[1:])
+    if argv:
+        return dispatch(argv[0], argv[1:])
+    sys.stderr.write(f"usage: {NAME} <command>\n")  # S2.6
+    return 2
+
+
+if __name__ == "__main__":
+    try:
+        code = main(sys.argv[1:])
+        sys.stdout.flush()
+    except BrokenPipeError:  # S4.5
+        os._exit(0)
+    sys.exit(code)

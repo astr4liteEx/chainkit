@@ -1,10 +1,49 @@
 #!/usr/bin/env python3
-"""Black-box checks for the chainkit protocol and CLI rules."""
+"""Black-box checks for the chainkit protocol and CLI rules.
+
+Run `conformance.py <tool> [--spec <file>] [--verbose]`. Every check names
+the rule it tests, from docs/protocol.md (P) and docs/style.md (S), so a
+failure says which rule broke. It exits 0 when every check it could make
+passed, 1 when one failed, and 3 when a check could not be made at all.
+
+Without a spec it checks `--describe` for the tool and for every command in
+`help --json`, the `command` and `version` records, and that an extension
+receives its own arguments. The cases that need input are driven by a
+fixture spec, whose paths are relative to the spec file:
+
+    {
+      "describe": ["scan import"],      commands help --json does not list
+      "streams": [{                     one case per command reading records
+        "name": "finding add",          the name used in the report
+        "role": "sink",                 source, filter, converter, checker,
+                                        sink or renderer (protocol P2)
+        "args": ["finding", "add", "--report", "$WORK/report"],
+        "fixture": "fixtures/report",   copied into the work folder first
+        "env": {"TOOL_URL": "..."},     extra environment, with $WORK
+        "stdin": "findings.jsonl",      good records the command handles
+        "large": "one-line.jsonl",      one short line, repeated past 16 MiB
+        "nested": "findings.jsonl",     records to annotate and read back
+        "readback": ["finding", "get", "--report", "$WORK/report"],
+        "timeout": 120
+      }],
+      "sources": [{                     one case per command reading a format
+        "name": "results",
+        "args": ["results", "$WORK/scan.nessus"],
+        "file": "scan.nessus",          plant the input here, not on stdin
+        "stdin": "scans/whole.nessus",  the whole, good input
+        "truncate": 40                  or "truncated": a cut-off fixture
+      }]
+    }
+
+Each run gets a throwaway work folder, HOME and XDG folders; nothing outside
+them is touched.
+"""
 
 import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import signal
 import subprocess
@@ -67,7 +106,7 @@ class Sandbox:
         self.tool = tool
 
     def run(self, args, stdin=b"", fixture=None, env_extra=None, timeout=30,
-            open_stdin=False, extension=False, followup=None):
+            open_stdin=False, extension=False, followup=None, plant=None):
         with tempfile.TemporaryDirectory(prefix="chainkit-conformance-") as tmp:
             root = Path(tmp)
             work = root / "work"
@@ -77,6 +116,10 @@ class Sandbox:
                 path.mkdir()
             if fixture:
                 shutil.copytree(fixture, work, dirs_exist_ok=True, symlinks=True)
+            for name, data in (plant or {}).items():
+                planted = work / name
+                planted.parent.mkdir(parents=True, exist_ok=True)
+                planted.write_bytes(data)
             if extension:
                 probe = bindir / (Path(self.tool).name + "-conformance-probe")
                 probe.write_text(
@@ -160,6 +203,41 @@ def json_lines(data):
     return objects
 
 
+ROLES = ("source", "filter", "converter", "checker", "sink", "renderer")
+SOURCES = ("builtin", "extension")
+FORMAT = re.compile(r"^[a-z0-9][a-z0-9+._-]*(/[a-z0-9][a-z0-9+._-]*)?$")
+
+
+def strings(value):
+    return isinstance(value, list) and all(
+        isinstance(item, str) and item.strip() for item in value
+    )
+
+
+def vocabulary(results, name, doc):
+    """Check the members a description and a command record share.
+
+    Only members that are present are judged: P5.2 is the one required
+    member. The checks catch the words the tools disagree on (ER finding 10).
+    """
+    for member in ("input", "output"):
+        if member in doc:
+            value = doc[member]
+            results.check("P5.3", f"{name} {member}",
+                          isinstance(value, str)
+                          and (value == "records" or bool(FORMAT.match(value))),
+                          f"{member} is {value!r}, not records or <format>[/<tool>]")
+    if "roles" in doc:
+        value = doc["roles"]
+        results.check("P5.4", f"{name} roles",
+                      strings(value) and all(role in ROLES for role in value),
+                      f"roles {value!r} are not a subset of {list(ROLES)}")
+    for member in ("reads", "emits"):
+        if member in doc:
+            results.check("P5.5", f"{name} {member}", strings(doc[member]),
+                          f"{member} is {doc[member]!r}, not an array of kind names")
+
+
 def describe(box, results, command):
     name = " ".join(command) or "(tool)"
     execution = box.run([*command, "--describe"], timeout=2, open_stdin=True)
@@ -180,6 +258,7 @@ def describe(box, results, command):
     results.check("P5.2", f"{name} summary",
                   isinstance(desc.get("summary"), str) and bool(desc["summary"].strip()),
                   "missing or empty summary")
+    vocabulary(results, f"{name} --describe", desc)
     return desc
 
 
@@ -199,6 +278,16 @@ def metadata(box, results, extra_commands=()):
     except (ValueError, UnicodeDecodeError) as exc:
         results.check("S2.15", "help --json records", False, str(exc))
         commands = []
+    for record in commands:
+        listed = f"help --json {record['name']}"
+        results.check("S2.15", f"{listed} summary",
+                      isinstance(record.get("summary"), str)
+                      and bool(record["summary"].strip()),
+                      "a listed command has no summary")
+        if "source" in record:
+            results.check("P5.6", f"{listed} source", record["source"] in SOURCES,
+                          f"source is {record['source']!r}, not one of {list(SOURCES)}")
+        vocabulary(results, listed, record)
     names = {tuple(record["name"].split()) for record in commands}
     names.update(tuple(command.split()) for command in extra_commands)
     descriptions = {}
@@ -249,6 +338,17 @@ def objects(data):
     return json_lines(data)
 
 
+def diagnosed(box, stderr, line=None):
+    """Is there a stderr line in P3.2's shape, naming the line when given?"""
+    prefix = Path(box.tool).name + ": "
+    for text in stderr.decode("utf-8", "replace").splitlines():
+        if not text.startswith(prefix):
+            continue
+        if line is None or f":{line}:" in text[len(prefix):]:
+            return True
+    return False
+
+
 def run_case(box, case, stdin, **kwargs):
     return box.run(
         case["args"], stdin=stdin, fixture=case.get("_fixture"),
@@ -291,21 +391,24 @@ def check_stream(box, results, case):
         results.check("P3.4", f"{name} upstream atomicity", not upstream["changed"],
                       "state or output changed after a good record and an upstream error")
 
-    # An incomplete object is a truncated JSON Lines record. Put more good
-    # records after it so a reader which stops at the bad line is caught.
+    # An incomplete object is a truncated JSON Lines record. Put good records
+    # and a second broken line after the first, so a reader that stops at a
+    # bad line is caught: P1.6 says to drop the line and keep reading.
     broken = b'{"kind":\n'
-    line = len(good.splitlines()) + 1
-    malformed = run_case(box, case, good + broken + good)
+    count = len(good.splitlines())
+    lines = (count + 1, 2 * count + 2)
+    malformed = run_case(box, case, good + broken + good + broken)
     records = stream_output(results, name, malformed["stdout"])
-    found = any(
-        r.get("kind") == "problem" and r.get("rule") == "input"
-        and r.get("level") == "error" and r.get("line") == line
-        for r in records
-    )
-    results.check("P1.6", f"{name} truncated record problem", found,
-                  f"no input error problem naming line {line} on stdout")
-    results.check("P1.6", f"{name} truncated record stderr",
-                  bool(malformed["stderr"].strip()), "no diagnostic on stderr")
+    found = {r.get("line") for r in records
+             if r.get("kind") == "problem" and r.get("rule") == "input"
+             and r.get("level") == "error"}
+    results.check("P1.6", f"{name} truncated record problem", set(lines) <= found,
+                  f"want an input error problem on stdout for lines {list(lines)}, "
+                  f"got {sorted(line for line in found if line is not None)}")
+    results.check("P3.2", f"{name} truncated record stderr",
+                  all(diagnosed(box, malformed["stderr"], line) for line in lines),
+                  "want a stderr line '<program>: <path>:<line>: <message>' for "
+                  f"lines {list(lines)}")
     results.check("P1.6", f"{name} truncated record exit", malformed["code"] == 1,
                   f"exit {malformed['code']}, want 1")
     if stops:
@@ -370,19 +473,26 @@ def check_stream(box, results, case):
                       f"nested member lost from {missing}; exit {result['code']}")
 
 
+def run_source(box, case, data):
+    """Give the input as a planted file when the case names one, else on stdin."""
+    if case.get("file"):
+        return run_case(box, case, b"", plant={case["file"]: data})
+    return run_case(box, case, data)
+
+
 def check_source(box, results, case):
-    good = run_case(box, case, case["_stdin"])
+    good = run_source(box, case, case["_stdin"])
     if good["code"] != 0:
         results.block("P3.2", case["name"], "good source fixture did not succeed")
         return
-    broken = run_case(box, case, case["_truncated"])
+    broken = run_source(box, case, case["_truncated"])
     records = stream_output(results, case["name"], broken["stdout"])
     problem = any(r.get("kind") == "problem" and r.get("level") == "error"
                   for r in records)
     results.check("P3.2", f"{case['name']} truncated source problem", problem,
                   "no error-level problem on stdout")
     results.check("P3.2", f"{case['name']} truncated source stderr",
-                  bool(broken["stderr"].strip()), "no diagnostic on stderr")
+                  diagnosed(box, broken["stderr"]), "no diagnostic on stderr")
     results.check("P4.1", f"{case['name']} truncated source exit",
                   broken["code"] == 1, f"exit {broken['code']}, want 1")
 
@@ -400,11 +510,18 @@ def load_spec(path):
             isinstance(a, str) for a in case["args"]
         ):
             raise ValueError(f"{case['name']}: args must be an array of strings")
+        env = case.get("env")
+        if env is not None and not (isinstance(env, dict) and all(
+            isinstance(k, str) and isinstance(v, str) for k, v in env.items()
+        )):
+            raise ValueError(f"{case['name']}: env must map names to strings")
         for member in ("stdin", "large", "nested", "truncated"):
             if case.get(member):
                 case["_" + member] = (path.parent / case[member]).read_bytes()
         if "fixture" in case:
             case["_fixture"] = path.parent / case["fixture"]
+            if not case["_fixture"].is_dir():
+                raise ValueError(f"{case['name']}: no fixture folder {case['fixture']}")
         if "_stdin" not in case:
             raise ValueError(f"{case['name']}: stdin fixture is required")
         if case["_stdin"] and not case["_stdin"].endswith(b"\n"):
@@ -414,6 +531,12 @@ def load_spec(path):
     for case in spec.get("streams", []):
         if case.get("role") not in ("filter", "converter", "checker", "sink", "renderer"):
             raise ValueError(f"{case['name']}: invalid reader role")
+        back = case.get("readback")
+        if back is not None and not (isinstance(back, list)
+                                     and all(isinstance(arg, str) for arg in back)):
+            raise ValueError(f"{case['name']}: readback must be an array of strings")
+        if case.get("nested") and not back and case["role"] in ("sink", "renderer"):
+            raise ValueError(f"{case['name']}: a sink's nested case needs a readback")
         objects(case["_stdin"])
         line = case.get("_large", b"")
         if len(line.splitlines()) != 1 or not line.endswith(b"\n") or len(line) > 65536:
@@ -422,8 +545,21 @@ def load_spec(path):
         if case.get("nested"):
             objects(case["_nested"])
     for case in spec.get("sources", []):
+        name = case.get("file")
+        if name is not None:
+            if not isinstance(name, str) or not name or Path(name).is_absolute() \
+                    or ".." in Path(name).parts:
+                raise ValueError(f"{case['name']}: file must be a relative path "
+                                 "inside the work folder")
+            if not any("$WORK/" + name in arg for arg in case["args"]):
+                raise ValueError(f"{case['name']}: no argument names $WORK/{name}")
+        cut = case.get("truncate")
+        if "_truncated" not in case and cut is not None:
+            if not isinstance(cut, int) or isinstance(cut, bool) or not 0 < cut < len(case["_stdin"]):
+                raise ValueError(f"{case['name']}: truncate must cut part of the input")
+            case["_truncated"] = case["_stdin"][:-cut]
         if "_truncated" not in case:
-            raise ValueError(f"{case['name']}: truncated fixture is required")
+            raise ValueError(f"{case['name']}: truncated or truncate is required")
     return spec
 
 
