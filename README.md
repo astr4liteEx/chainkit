@@ -1,8 +1,9 @@
 # chainkit
 
 Shared infrastructure for the tools rebuild. The rules are in
-[docs/protocol.md](docs/protocol.md) and [docs/style.md](docs/style.md), how
-the tools draw on a terminal is in
+[docs/protocol.md](docs/protocol.md) and [docs/style.md](docs/style.md), the
+practical guide from scope to report is in
+[docs/workflow.md](docs/workflow.md), how the tools draw on a terminal is in
 [docs/design/terminal.md](docs/design/terminal.md) and in a browser in
 [docs/design/web.md](docs/design/web.md), the conformance runner is
 in `conformance/`, and the first integration test exercises the
