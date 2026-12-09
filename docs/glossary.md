@@ -8,7 +8,7 @@ details particular to that tool. The record and diagnostic rules are in
 
 **Record**:
 One JSON object exchanged in a JSON Lines stream. Its `kind` names its schema.
-_Avoid_: row, message
+_Avoid_: object, row, message
 
 **Record kind**:
 The name of a record's schema, carried in its `kind` member. Each kind has one
@@ -24,14 +24,15 @@ _Avoid_: live stream (kb's live stream carries invalidations, not records)
 A diagnostic reported as a `problem` record, such as a broken rule or an
 operational error. It can describe an error or a warning and, when known, a
 location.
-_Avoid_: finding (that belongs to a report), alert, issue
+_Avoid_: error or warning (these are levels), lint error, lint, violation,
+finding (that belongs to a report), alert, issue
 
 ## Reports and inventories
 
 **Report**:
 A plain folder holding a report's config, scope, pages and findings; the only
-state rpt has. Engagement details belong to whatever manages the project, not
-to the report.
+state rpt has. Engagement details, such as client, dates and title, belong to
+whatever manages the project, not to the report.
 _Avoid_: project, engagement folder, workspace
 
 **Finding** (report finding):
@@ -58,4 +59,5 @@ _Avoid_: version, etag, hash (an implementation detail)
 An existing program that another tool runs to do a job, such as checking
 spelling or finding secrets. The caller wraps the backend and translates its
 results.
-_Avoid_: engine, dependency, plugin or check (the caller wraps the backend)
+_Avoid_: engine, tool (alone), dependency, plugin or check (the caller wraps
+the backend)
