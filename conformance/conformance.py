@@ -311,8 +311,9 @@ def metadata(box, results, extra_commands=()):
         f"exit {probe['code']}; extension version was not forwarded unchanged",
     )
 
-    # The shared command and version schemas do not exist until Q8 is answered.
-    # Do not substitute rpt's legacy schemas or call structural checks validation.
+    # The shared command and version schemas wait on step 2.3 and Q8. The
+    # checks above judge the structure and vocabulary of these records; they
+    # are not schema validation, and rpt's own schemas are not a substitute.
     results.block("S2.15", "command schema", "chainkit command schema is not available (step 2.3)")
     results.block("S2.16", "version schema", "chainkit version schema is not available (Q8)")
     return descriptions
@@ -593,7 +594,10 @@ def fixtures(box, results, spec, descriptions):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("tool", help="executable to test")
     parser.add_argument("--verbose", action="store_true", help="also print passing checks")
     parser.add_argument("--spec", help="JSON file describing safe fixture runs")
