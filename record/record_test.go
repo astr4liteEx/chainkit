@@ -116,6 +116,16 @@ func TestEmitShortWrite(t *testing.T) {
 	}
 }
 
+func TestEmitRejectsNonObjects(t *testing.T) {
+	var nilProblem *Problem
+	for _, value := range []any{nil, nilProblem, "not a record", []int{1}} {
+		var out bytes.Buffer
+		if err := Emit(&out, value); err == nil || out.Len() != 0 {
+			t.Errorf("Emit(%v) = %v, wrote %q; want an error and no output", value, err, out.String())
+		}
+	}
+}
+
 func TestRecordsReadPastProblem(t *testing.T) {
 	in := `{"kind":"problem","level":"error"}` + "\n" +
 		`{"kind":"problem","level":"warning"}` + "\n" +

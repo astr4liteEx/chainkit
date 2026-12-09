@@ -77,6 +77,10 @@ func Emit(w io.Writer, v any) error {
 	if err != nil {
 		return err
 	}
+	var object map[string]jsontext.Value
+	if err := json.Unmarshal(b, &object); err != nil || object == nil {
+		return fmt.Errorf("record must be a JSON object")
+	}
 	if r, ok := v.(Record); ok {
 		var head struct {
 			Kind          string `json:"kind"`
