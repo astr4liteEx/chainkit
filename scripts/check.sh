@@ -14,6 +14,9 @@ echo "== conformance tests"
 cd "$root"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s conformance -v
 
+echo "== shared schema tests"
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s schema -v
+
 echo "== build rpt"
 (cd "$tools/rpt" && go build -o "$tools/bin/rpt" ./cmd/rpt)
 echo "== build kb"
