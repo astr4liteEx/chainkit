@@ -116,6 +116,26 @@ class PackagingTests(unittest.TestCase):
         self.assertNotEqual(existing.returncode, 0)
         self.assertEqual(before, (self.first / "SHA256SUMS").read_bytes())
 
+    def test_package_hooks_take_over_where_documented(self):
+        original = self.config.read_text()
+        self.addCleanup(self.config.write_text, original)
+        self.config.write_text(
+            original
+            + "\npackage_images() { printf '%s %s\\n' \"$1\" \"$2\" >\"$root/images\"; }\n"
+            + "package_install() { printf '%s\\n' \"$*\" >\"$root/install-args\"; }\n"
+        )
+        output = self.base / "images-output"
+        run("bash", SCRIPTS / "release.sh", "--root", self.repo,
+            "--output", output, "--snapshot", "--images")
+        self.assertEqual((self.repo / "images").read_text(), "snapshot snapshot\n")
+        self.addCleanup((self.repo / "images").unlink)
+
+        run("bash", SCRIPTS / "install.sh", "--root", self.repo,
+            "--custom-option", "value")
+        self.assertIn("--custom-option value",
+                      (self.repo / "install-args").read_text())
+        self.addCleanup((self.repo / "install-args").unlink)
+
     def test_refuses_path_traversal(self):
         original = self.config.read_text()
         self.addCleanup(self.config.write_text, original)

@@ -6,14 +6,18 @@ fail() { echo "release.sh: $*" >&2; exit 2; }
 root=$PWD
 output=
 snapshot=0
+images=0
 while (($#)); do
 	case $1 in
 	--root) [ $# -ge 2 ] || fail "--root needs a directory"; root=$2; shift 2 ;;
 	--output) [ $# -ge 2 ] || fail "--output needs a directory"; output=$2; shift 2 ;;
 	--snapshot) snapshot=1; shift ;;
+	--images) images=1; shift ;;
 	*) fail "unknown argument $1" ;;
 	esac
 done
+# Archive bytes must not depend on the caller's umask.
+umask 022
 root=$(cd "$root" && pwd -P)
 script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 config="$root/.chainkit/package.sh"
@@ -112,4 +116,8 @@ for name in "${names[@]}" SHA256SUMS; do
 	# Refuse to replace a file created while the build was running.
 	ln "$work/out/$name" "$output/$name" || fail "could not create $output/$name"
 done
+if ((images)); then
+	declare -F package_images >/dev/null || fail "$package_name does not support --images"
+	package_images "$tag" "$version"
+fi
 printf 'release.sh: built %s in %s\n' "$version" "$output"

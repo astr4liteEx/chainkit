@@ -12,6 +12,7 @@ shellcheck "$root/scripts/check.sh" "$root/scripts/release.sh" "$root/scripts/in
 
 echo "== packaging tests"
 PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_release.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_release_umask.py"
 
 echo "== conformance tests"
 cd "$root"

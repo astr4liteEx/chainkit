@@ -6,15 +6,11 @@ fail() { echo "install.sh: $*" >&2; exit 2; }
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 root=$PWD
 if [ -f "$here/.chainkit/package.sh" ]; then root=$here; fi
-bindir=${PREFIX:-$HOME/.local}/bin
-selected=()
-while (($#)); do
-	case $1 in
-	--root) [ $# -ge 2 ] || fail "--root needs a directory"; root=$2; shift 2 ;;
-	--bin-dir) [ $# -ge 2 ] || fail "--bin-dir needs a directory"; bindir=$2; shift 2 ;;
-	--*) fail "unknown argument $1" ;;
-	*) selected+=("$1"); shift ;;
-	esac
+args=("$@")
+# The package definition must be loaded before a package_install hook parses
+# the remaining arguments, so find --root first.
+for ((i = 0; i < ${#args[@]}; i++)); do
+	if [ "${args[i]}" = --root ] && ((i + 1 < ${#args[@]})); then root=${args[i + 1]}; fi
 done
 root=$(cd "$root" && pwd -P)
 config="$root/.chainkit/package.sh"
@@ -28,6 +24,23 @@ source "$config"
 [[ $package_strip_v == 0 || $package_strip_v == 1 ]] || fail "invalid package_strip_v"
 [[ -z $package_version_var || $package_version_var =~ ^[a-zA-Z0-9_./-]+$ ]] || fail "invalid package_version_var"
 ((${#package_builds[@]})) || fail "package_builds is empty"
+# A package may replace the common binary selection and installation with its
+# own supported interface. Its hook runs trusted repository code and sees the
+# resolved root, this script's directory (here) and the original arguments.
+if declare -F package_install >/dev/null; then
+	package_install "${args[@]}"
+	exit
+fi
+bindir=${PREFIX:-$HOME/.local}/bin
+selected=()
+while (($#)); do
+	case $1 in
+	--root) [ $# -ge 2 ] || fail "--root needs a directory"; root=$2; shift 2 ;;
+	--bin-dir) [ $# -ge 2 ] || fail "--bin-dir needs a directory"; bindir=$2; shift 2 ;;
+	--*) fail "unknown argument $1" ;;
+	*) selected+=("$1"); shift ;;
+	esac
+done
 relative_path() {
 	[[ -n $1 && $1 != /* && "/$1/" != *"/../"* && "/$1/" != *"/./"* && $1 != *//* ]]
 }
