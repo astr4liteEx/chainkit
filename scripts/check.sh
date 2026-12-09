@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the sibling checkouts, then exercise their real command pipelines.
+# Test conformance, build the sibling checkouts, then exercise their pipelines.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -9,6 +9,10 @@ export PATH="$tools/bin:$PATH"
 
 echo "== shellcheck"
 shellcheck "$root/scripts/check.sh"
+
+echo "== conformance tests"
+cd "$root"
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s conformance -v
 
 echo "== build rpt"
 (cd "$tools/rpt" && go build -o "$tools/bin/rpt" ./cmd/rpt)
