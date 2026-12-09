@@ -52,6 +52,9 @@ func testTool(t *testing.T) (*Tool, *int) {
 		Name: "fake", Summary: "A fake tool", Version: "v1",
 		SchemaVersions: map[string]int{"item": 2},
 		Commands:       []*cobra.Command{asset, read, problems, unavailable, usage},
+		Globals: func(root *cobra.Command) {
+			root.PersistentFlags().String("config", "", "Settings file")
+		},
 	}, &ran
 }
 
@@ -334,7 +337,7 @@ printf 'stdin=%s\n' "$line"
 printf 'bin=%s\n' "$FAKE_BIN"
 printf 'stderr=%s\n' "$FAKE_BIN" >&2
 exit 7`)
-	code, stdout, stderr := runProcess(t, dir, "tag", "--x", "a b", "--")
+	code, stdout, stderr := runProcess(t, dir, "--config", "tag", "tag", "--x", "a b", "--")
 	if code != 7 {
 		t.Fatalf("exit = %d, stderr %q", code, stderr)
 	}

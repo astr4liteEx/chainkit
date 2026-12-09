@@ -149,7 +149,7 @@ func Run(ctx context.Context, t *Tool, args []string, stdin io.Reader, stdout, s
 	if !completion {
 		target, _, ferr := root.Find(args)
 		if target != nil && target.Annotations[extensionAnnotation] != "" {
-			return tr.dispatch(target.Name(), argsAfterName(args, target.Name()), stdout, stderr)
+			return tr.dispatch(target.Name(), argsAfterName(args, target.Name(), root), stdout, stderr)
 		}
 		if hasDescribe(args) {
 			words := positional(argsAfterDescribe(args), root)
@@ -329,15 +329,30 @@ func positional(args []string, root *cobra.Command) []string {
 	return out
 }
 
-// argsAfterName returns the arguments after the first occurrence of name
-// before --.
-func argsAfterName(args []string, name string) []string {
-	for i, arg := range args {
+// argsAfterName returns the arguments after the command word name, skipping
+// the tool's own global flags and their values. The first word that is not a
+// flag value must be the command, so a flag's value can never name it.
+func argsAfterName(args []string, name string, root *cobra.Command) []string {
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
 		if arg == "--" {
-			break
+			if i+1 < len(args) && args[i+1] == name {
+				return args[i+2:]
+			}
+			return nil
 		}
-		if arg == name {
-			return args[i+1:]
+		if arg == "-" || !strings.HasPrefix(arg, "-") {
+			if arg == name {
+				return args[i+1:]
+			}
+			return nil
+		}
+		flag, _, hasValue := strings.Cut(strings.TrimPrefix(arg, "--"), "=")
+		if hasValue {
+			continue
+		}
+		if f := root.PersistentFlags().Lookup(flag); f != nil && f.NoOptDefVal == "" {
+			i++
 		}
 	}
 	return nil
