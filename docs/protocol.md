@@ -1,109 +1,226 @@
 # Chainable tools
 
-Status: **draft** (2026-11-19). Generalised from rpt's plugin protocol (`util/rpt/docs/plugin-protocol.md`) so that separate tools (rpt, nessie, the KB tool, later scanner tools) can be chained in one shell pipeline without knowing about each other. Open points are marked **Open** at the end.
+This is the target record protocol for the tools rebuild. It is owned by
+chainkit; existing tools may not yet implement every rule. The house style
+for commands, terminals, extensions and repositories is in [style.md](style.md).
+Rules have stable IDs beginning with **P**; a conformance failure can name the
+rule it checks.
 
-A tool following this page is a standalone Linux program that reads and writes **records** as JSON Lines. Tools never import each other; they agree only on this page and on the record schemas each one publishes.
+A tool following this page is a standalone Linux program that reads and writes
+**records** as JSON Lines. A tool never imports another tool's internals. It
+may import chainkit and any package a tool publishes as a library.
 
 ```sh
 set -o pipefail
-nessie items scan.nessus | kb attribute | rpt scope match | rpt findings add
+nessie items scan.nessus | kb match | rpt scope match | rpt finding add
 ```
 
 ## 1. Records
 
-- **JSON Lines**: UTF-8, one JSON object per line, LF line ends (accept CRLF on input). Blank lines are skipped.
-- Every record has a **`kind`** member naming its schema.
-- **Each kind has exactly one owner**: the tool that defines its schema and publishes it. Other tools may read and emit it but never redefine it.
-  - rpt owns `finding`, `scope`, `problem`, `report`, `severity`, `section`, `verb`, `location`, `version`.
-  - A tool's own kinds are prefixed with its domain: `nessus-item`, `nessus-host`, `kb-entry`. An unprefixed name is reserved for kinds meant to be shared by every tool (today only rpt's).
-- **Unknown members are kept.** A tool that changes a record changes only the members it owns and writes every other member back unchanged, so newer fields survive older tools.
-- Records carry **`schema_version`** (an integer, per owning tool) when the shape may change incompatibly. A reader refuses a version it doesn't know rather than guessing.
-- **Lines up to 16 MiB.** A longer line, invalid JSON, or JSON that isn't an object is a **malformed line**: report it on stderr with its line number, drop it, keep reading, and exit 1 at the end.
+- **P1.1 — Encoding.** JSON Lines is UTF-8, one JSON object per line, with LF
+  line ends. Accept CRLF on input and skip blank lines.
+- **P1.2 — Kind.** Every record has a `kind` member naming its schema.
+- **P1.3 — Ownership.** Each kind has exactly one owner: the repository that
+  defines and publishes its schema. Other tools may read and emit the kind
+  but never redefine it. chainkit owns the shared `problem`, `command` and
+  `version` kinds; the shared `observation` kind is to be added before a
+  second scanner. rpt owns `finding`, `scope`, `report`, `location`, `config`,
+  `evidence` and `page`. Domain-specific kinds are prefixed with their domain,
+  for example `nessus-result`, `nessus-host` and `kb-entry`; unprefixed names
+  are reserved for kinds intended for use across tools.
+- **P1.4 — Unknown members.** A tool that changes a record changes only the
+  members it owns and writes every other member back unchanged, so newer
+  fields survive older tools.
+- **P1.5 — Versions.** Every newly defined kind carries an integer
+  `schema_version`, starting at 1. A record without one is version 1. A reader
+  refuses a version it does not know rather than guessing. The kind's owner
+  controls its versions.
+- **P1.6 — Line limit.** The limit is 16 MiB for one line. A longer line,
+  invalid JSON, or JSON that is not an object is malformed: report an
+  error-level `problem` with rule `input` and the line number on both streams,
+  drop the line, keep reading, and exit 1 at the end. A sink or renderer
+  changes nothing when it encounters the error (P3.4).
+- **P1.7 — Stream limit.** A command that reads records has no limit on the
+  whole stream. A command that must hold data states its cap and what the cap
+  counts in its help text.
+- **P1.8 — Member names.** Members of shared kinds use `snake_case`, except
+  extension-owned `x-` names, which keep their reserved prefix.
+- **P1.9 — Port.** In a shared kind, `port` is an integer from 1 to 65535;
+  leave it out when there is no port.
+- **P1.10 — Protocol.** In a shared kind, `protocol` is lowercase `tcp` or
+  `udp`; leave it out otherwise.
+- **P1.11 — Severity.** In a shared kind, `severity` is `critical`, `high`,
+  `medium`, `low` or `info`.
+- **P1.12 — Times.** Times in shared kinds are RFC 3339 in UTC.
 
-## 2. Streams and filters
+These common member rules apply to chainkit's shared kinds, not to a scanner's
+lossless source kinds. For example, a `nessus-result` retains `port: 0` or an
+unsupported protocol; a converter applies P1.9 and P1.10 when it emits a
+shared kind. rpt's report-specific `finding` severity is selected from the
+report's configurable severities, which can include other names; do not
+relabel those existing findings as one of P1.11's values.
 
-A tool takes one of three positions in a pipeline:
+The version default is a breaking change for existing data: current rpt
+schemas are at version 3, but most rpt records do not carry
+`schema_version`. Under P1.5 those unversioned records mean version 1, not
+version 3. Migration must address this before existing rpt streams can be
+treated as version 3; do not silently infer 3 from an absent member.
 
-| Role | Reads | Writes |
+## 2. Streams and roles
+
+A command declares every role whose promise it keeps on every run:
+
+| Rule | Role | Promise |
 | --- | --- | --- |
-| **source** | a file, a service or nothing | records |
-| **filter** | records | records |
-| **sink** | records | a file, a service or a changed store |
+| **P2.1** | `source` | Makes records from a file, a service or nothing. |
+| **P2.2** | `filter` | Reads and writes records, passing on kinds it does not handle. |
+| **P2.3** | `converter` | Reads some kinds and writes others; drops the rest, but never a `problem`. |
+| **P2.4** | `checker` | Emits problems and changes nothing. |
+| **P2.5** | `sink` | Changes a store, a service or a file. |
+| **P2.6** | `renderer` | Writes a document to a place it is given. |
 
-A filter **passes through, byte for byte, every record it doesn't handle**: other kinds and objects with no `kind`. That is what lets a chain mix kinds from several tools.
+- **P2.7 — Filter pass-through.** A filter passes through byte for byte every
+  record it does not handle, including other kinds and objects with no
+  `kind`. Every command reading records also follows P3.3.
 
-## 3. Output
+## 3. Output and problems
 
-- **stdout carries records only.** JSON Lines when stdout is a pipe or a file, or when `--json` is given; a human table is allowed on a terminal.
-- **stderr carries messages**, one per line: `<program>: <path>:<line>:<column>: <message>`. Put `warning: ` before the message for warnings, and leave out whatever isn't known.
-- **Problems go both ways** (decided 2026-11-26, following rpt ADR 0011). Each problem is an rpt `problem` record on stdout, after the good records and with `command` set to the tool's name, and also a stderr line. A writer or sink that reads an error-level `problem` on stdin changes nothing, passes the problems on, and exits 1. Filters pass problems through.
-- **Write each record as one complete line**, so a crash leaves at most one cut-off line.
+- **P3.1 — stdout.** stdout carries records only: JSON Lines when stdout is a
+  pipe or a file, or when `--json` is given. A human table is allowed on a
+  terminal. `--plain` is the explicit boundary exception in P3.7.
+- **P3.2 — Diagnostics.** stderr carries messages, one per line:
+  `<program>: <path>:<line>:<column>: <message>`. Put `warning: ` before the
+  message for warnings and leave out whatever is not known. Each new problem
+  is a chainkit `problem` record on stdout, after the good records, with
+  `command` set to the tool's name, and also a stderr line. On a terminal
+  showing a table, show the stderr form only.
+- **P3.3 — Upstream problems.** Every command that reads records passes on
+  each `problem` it reads unchanged, even when it drops or converts every
+  other kind. A filter or converter that passes on an upstream error exits by
+  its own result. This does not override P3.4 or a failure of the command
+  itself. `--plain` is the boundary exception in P3.7.
+- **P3.4 — Safe changes.** A sink or renderer reads its input to the end
+  before changing anything or rendering a document. If it reads an
+  error-level `problem`, it changes nothing, renders nothing, passes the
+  problems on, and exits 1. Warnings alone do not stop it.
+- **P3.5 — Complete lines.** Write each record as one complete line, so a
+  crash leaves at most one cut-off line.
+- **P3.6 — Plain input.** A command that takes hosts accepts bare lines as
+  well as records.
+- **P3.7 — Plain output.** A command whose records have one main target may
+  offer `--plain`, which prints one target per line: `host`, `host:port` or a
+  URL. It is for leaving the record world, for example
+  `nessie services --plain | httpx`, never for a pipeline between these tools.
+  In this mode problems, including upstream problems, go to stderr only.
+
+For example:
+
+```text
+{"kind":"nessus-service","host":{"ip":"192.0.2.10"},"port":443,"protocol":"tcp"}
+{"kind":"nessus-service","host":{"ip":"192.0.2.11"},"port":8080,"protocol":"tcp"}
+
+192.0.2.10:443
+192.0.2.11:8080
+```
 
 ## 4. Exit codes
+
+**P4.1 — Outcomes.** Use these codes for the command's own outcome; P3.3 and
+P3.4 specify how upstream problems affect it.
 
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
 | 1 | Problems in the input or the data; the tool still did what it could |
 | 2 | Usage error: wrong flags or arguments, and only that |
-| 3 | Couldn't do the work (a backend missing or failing, a timeout, a file changed during a write), so the output says nothing about the input |
-
-The house style for everything else (command line, terminal output, extensions, settings, testing, release, docs) is in [cli-tools.md](cli-tools.md).
+| 3 | Could not do the work (a backend missing or failing, a timeout, a file changed during a write), so the output says nothing about the input |
 
 ## 5. Describing itself
 
-Given `--describe` as its only argument, a tool (and each subcommand that is a pipeline stage) prints one JSON object on one line and exits 0 within 2 seconds, with no other effect:
+**P5.1 — Describe.** Given `--describe` as its only argument, the bare tool
+prints one JSON object on one line and exits 0 within 2 seconds, with no
+other effect. Every command answers too, for example
+`rpt finding add --describe`, without reading stdin or doing work.
 
 ```json
-{"summary":"Group a .nessus scan's results by Nessus plugin","usage":"nessie items <scan.nessus>","version":"0.1.0","input":"xml/nessus","output":"records","roles":["source"]}
+{"summary":"Match records to entries","input":"records","output":"records","reads":["nessus-result"],"emits":["finding","problem"],"roles":["converter"]}
 ```
 
-- `summary` is required.
-- `input` and `output` take `records` or `<format>[/<tool>]` in lowercase, such as `xml/nessus` or `jsonl/nuclei`. Reuse a name another tool already uses for the same data.
-- `roles` is a subset of `source`, `filter`, `sink`, `checker` and `writer` (rpt's meanings). List every role the tool or subcommand can take: `nessie items` is a source given a file and a filter on stdin, so it lists both.
+- **P5.2 — Summary.** `summary` is required.
+- **P5.3 — Data formats.** `input` and `output` take `records` or
+  `<format>[/<tool>]` in lowercase, such as `xml/nessus` or `jsonl/nuclei`.
+  Reuse a name another tool uses for the same data.
+- **P5.4 — Roles.** `roles` is a subset of `source`, `filter`, `converter`,
+  `checker`, `sink` and `renderer` (P2.1–P2.6). List every role the command
+  can take and whose promise it keeps.
+- **P5.5 — Kinds.** Optional `reads` and `emits` are arrays of kind names:
+  the kinds a command handles and the kinds it produces, respectively.
+  Include `problem` in `emits` when the command produces problems. A
+  conformance check can compare produced kinds with `emits` when it is
+  present; records forwarded unchanged under P2.7 or P3.3 are not newly
+  produced kinds and need not be enumerated.
+- **P5.6 — Command source.** A `command` record uses `source: "extension"`
+  for an extension, not `plugin`; built-ins use `source: "builtin"`.
 
-This is the same answer rpt expects from an `rpt-<verb>` plugin, so any tool can also be put on `PATH` as `rpt-<verb>` (by symlink or wrapper) and show up in `rpt verbs`.
+The description is also the answer expected from an `rpt-<name>` extension,
+so a tool can be put on `PATH` as such an extension and shown in `rpt help`.
 
 ## 6. Settings and state
 
-- **No shared config file.** Each tool reads its own: `$XDG_CONFIG_HOME/<tool>/config.yaml` (default `~/.config/<tool>/`). Data the tool owns (caches, a KB) goes under `$XDG_DATA_HOME/<tool>/`.
-- **Precedence:** built-in defaults, then the user file, then a per-project file if the tool has one, then environment variables, then flags. A later layer replaces a single value and adds to a list.
-- **Secrets** (API keys) come from environment variables or a file named by a flag. They never come from argv, which other users can see in `ps`, and are never written to stdout.
-- A tool never reads another tool's config or data files. If it needs something another tool knows, it calls that tool, or the user pipes it in.
+- **P6.1 — Separate state.** Each tool reads its own config:
+  `$XDG_CONFIG_HOME/<tool>/config.yaml` (default `~/.config/<tool>/`). Data
+  the tool owns, such as caches or a KB, goes under `$XDG_DATA_HOME/<tool>/`.
+  There is no shared config file.
+- **P6.2 — Precedence.** Built-in defaults, then the user file, then a
+  per-project or per-report file, then `--config`, then environment
+  variables, then flags. Maps merge key by key; later scalar values and lists
+  replace earlier ones, unless a flag's help says it adds to a list.
+- **P6.3 — Secrets.** API keys and other secrets come from environment
+  variables or a file named by a flag, never from argv, and are never written
+  to stdout.
+- **P6.4 — Other tools' data.** A tool never reads another tool's config or
+  data files. If it needs something another tool knows, it calls that tool or
+  the user pipes it in.
 
 ## 7. Behaving well in a pipeline
 
-- **Every wait ends on its own.** Network calls and child processes have timeouts, because a hang stalls the whole chain.
-- **On any failure, exit non-zero.**
-- Document in each tool's usage that chains should run with `set -o pipefail`, and that an import should go through a file when a partial run would hurt: `tool-a < in > out.jsonl && tool-b < out.jsonl`.
-- **Input files are untrusted.** Parsers refuse XML DOCTYPE and ENTITY declarations, never follow paths out of their working area, and cap sizes.
+- **P7.1 — Timeouts.** Network calls and child processes have timeouts: a hang
+  stalls the whole chain.
+- **P7.2 — Failures.** On a command's own failure, exit non-zero. An
+  upstream problem passed through is handled as in P3.3 and P3.4.
+- **P7.3 — Staging.** Document that chains should run with
+  `set -o pipefail`, and that an import should go through a file when a
+  partial run would hurt: `tool-a < in > out.jsonl && tool-b < out.jsonl`.
+  A killed process cannot send a problem; its output can look like a short,
+  complete stream. `pipefail` alone cannot undo a downstream write.
+- **P7.4 — Untrusted input.** Parsers refuse XML DOCTYPE and ENTITY
+  declarations, never follow paths out of their working area, and cap sizes
+  as stated in P1.6 and P1.7.
 
 ## 8. Repository shape
 
-Each tool repository has:
+**P8.1 — Repository.** Each tool repository has:
 
-- `README.md`, with its commands, records in and out, and an example chain;
-- `schema/<kind>.schema.json` for every kind it owns (JSON Schema 2020-12, `additionalProperties: true`);
+- `README.md`, with commands, records in and out, and an example chain;
+- `schema/<kind>.schema.json` for each kind it owns (JSON Schema 2020-12,
+  `additionalProperties: true`);
 - `GLOSSARY.md` and `docs/adr/` for domain terms and hard-to-reverse decisions;
-- `CLAUDE.md`, pointing agents at the issue tracker (`.scratch/<effort>/`, local markdown) and the domain docs;
-- releases as static Linux binaries: `<tool>_<version>_linux_<arch>.tar.gz` plus `SHA256SUMS`.
+- `AGENTS.md`, pointing agents at the issue tracker and domain docs;
+- releases as static Linux binaries:
+  `<tool>_<version>_linux_<arch>.tar.gz` plus `SHA256SUMS`.
 
-## 9. One tool per data source
+## 9. Scanner scope
 
-A tool owns **one** source of data (one scanner, one store, one format family) and knows it deeply. It knows nothing about the tools before or after it in a chain. nessie is the reference: it handles Nessus scans only, and nmap or nuclei handling goes in sibling tools, not in nessie.
-
-A new scanner tool follows the same shape:
-
-- **Name:** a short standalone name of its own (nessie for Nessus), not `rpt-<verb>`. Adding it to rpt is an optional symlink.
-- **Scope:** it reads its scanner's output (and later, perhaps, the scanner's API), and emits records. It never correlates to a knowledge base, builds report findings, or writes another tool's store. Those jobs belong to the tool downstream.
-- **Kinds:** its own data goes in kinds prefixed with the scanner's name (`nessus-…`, `nmap-…`, `nuclei-…`), each with a published schema. Where a shared kind fits, it also emits that kind, such as rpt's `scope` for hosts. It never invents a near-copy of a shared kind.
-- **Stable keys:** every record carries the scanner's own stable identifiers (Nessus plugin ID, nuclei template ID, nmap script ID). Names and wording change between scanner versions, so downstream tools key on these IDs and never on display names.
-- **Raw and grouped:** a scanner tool should offer both a raw stream (one record per thing the scanner reported) and the groupings that scanner's data invites. Downstream tools can always regroup the raw stream themselves.
-- **Language:** this page sets no language. Pick whatever suits the tool. A Go or Rust static binary is easiest to ship, but the contract is the records, not the code.
-
-## Open
-
-- **Shared kinds beyond rpt's.** Should scanner tools emit a common kind, such as an `observation` (scanner, check ID, target, evidence), that the KB tool consumes without knowing the scanner? nessie has settled its own side (2026-11-19): it emits its own `nessus-*` kinds, whose shape it owns, plus rpt's `scope`. Whether a shared kind should exist is for the KB tool and this page to decide.
-- **Where schemas are published.** Should they be in each repository only, or collected here too?
-- **Does rpt's plugin protocol point here?** Should it point to this page as its parent once the page settles?
-- **Go helper.** Should a small shared Go module (record reader, stderr format, `--describe`) be extracted from rpt's `sdk`, or should each tool copy the hundred lines it needs?
+- **P9.1 — One scan tool.** One scan tool handles scanner formats through a
+  separate Go parser package per scanner. It emits scanner-specific,
+  lossless kinds as well as shared kinds such as `observation`; it does not
+  correlate to a knowledge base, build report findings or write another
+  tool's store. Those jobs belong downstream.
+- **P9.2 — Scanner kinds.** Scanner-specific data uses the scanner's prefix
+  (`nessus-…`, `nmap-…`, `nuclei-…`), with published schemas. Use a shared
+  kind where one fits rather than inventing a near-copy.
+- **P9.3 — Stable keys.** Scanner records carry the scanner's own stable
+  identifiers, such as Nessus plugin IDs or nuclei template IDs. Downstream
+  tools key on these IDs, not display names.
+- **P9.4 — Raw and grouped.** Offer a raw stream, one record per thing the
+  scanner reported, and the groupings that scanner's data invites.
