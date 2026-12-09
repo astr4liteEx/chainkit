@@ -117,7 +117,9 @@ How the rules below are drawn — colours, severities, tables, detail views,
 help, problems and widths — is described once in
 [design/terminal.md](design/terminal.md), whose rule IDs begin with **T**.
 chainkit's `term` package is its only implementation; a tool writes no escape
-codes of its own.
+codes of its own. A tool that also serves a web view follows
+[design/web.md](design/web.md), whose rule IDs begin with **W** and which
+uses the same severity colours, state words and problem wording.
 
 - **S4.10** Use the terminal's own colours (the 16 ANSI colours), not a fixed palette. Colour severities consistently across tools.
 - **S4.11** `NO_COLOR` (set to anything non-empty) and `TERM=dumb` turn colour off and keep the layout. Piped output is never styled.
