@@ -7,6 +7,7 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 
 	"charm.land/fang/v2"
 	"github.com/spf13/cobra"
@@ -35,13 +36,21 @@ type Tool struct {
 
 	// Env is the complete environment extensions get, before <TOOL>_BIN is
 	// set; nil means os.Environ. Path is the PATH searched for extensions;
-	// "" means $PATH.
-	Env  func() []string
-	Path string
+	// "" means $PATH. DescribeTimeout bounds an extension's --describe; zero
+	// means the extension package's two seconds.
+	Env             func() []string
+	Path            string
+	DescribeTimeout time.Duration
 
 	// Self is the host binary extensions call back into; "" means this
 	// executable.
 	Self string
+
+	// RunExtension runs one extension and returns its exit code; nil means
+	// replace this process with it through extension.Exec. Tests set it to
+	// run the extension as a child, or to simulate it, without syscall.Exec
+	// replacing the test binary.
+	RunExtension func(ctx context.Context, ext extension.Extension, args []string, env []string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
 
 	// run is the invocation being wired; one Tool is not run concurrently.
 	run *runState
@@ -149,7 +158,7 @@ func Run(ctx context.Context, t *Tool, args []string, stdin io.Reader, stdout, s
 	if !completion {
 		target, _, ferr := root.Find(args)
 		if target != nil && target.Annotations[extensionAnnotation] != "" {
-			return tr.dispatch(target.Name(), argsAfterName(args, target.Name(), root), stdout, stderr)
+			return tr.dispatch(target.Name(), argsAfterName(args, target.Name(), root), stdin, stdout, stderr)
 		}
 		if hasDescribe(args) {
 			words := positional(argsAfterDescribe(args), root)

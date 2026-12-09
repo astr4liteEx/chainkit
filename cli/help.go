@@ -35,7 +35,7 @@ func (tr *Tree) HelpCommand() *cobra.Command {
 			}
 			out := cmd.OutOrStdout()
 			for _, entry := range tr.builtins {
-				if err := record.Emit(out, DescribeCommand(entry)); err != nil {
+				if err := emitCommandTree(out, entry); err != nil {
 					return err
 				}
 			}
@@ -52,6 +52,23 @@ func (tr *Tree) HelpCommand() *cobra.Command {
 	}
 	c.Flags().BoolVar(&all, "all", false, "List extensions this tool can't run as they ask, or a built-in hides too")
 	return c
+}
+
+// emitCommandTree writes one command record per built-in entry, including
+// the actions below a noun, so help --json names every entry the tree runs.
+func emitCommandTree(out io.Writer, c *cobra.Command) error {
+	if c.Hidden {
+		return nil
+	}
+	if err := record.Emit(out, DescribeCommand(c)); err != nil {
+		return err
+	}
+	for _, sub := range c.Commands() {
+		if err := emitCommandTree(out, sub); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // helpFor shows a built-in's help from cobra, or an extension's from its

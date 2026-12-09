@@ -50,7 +50,7 @@ func (tr *Tree) discoverExtensions() error {
 		return err
 	}
 	tr.extensions = exts
-	answers := (extension.Describer{Env: tr.env}).Describe(exts)
+	answers := (extension.Describer{Env: tr.env, Timeout: tr.Tool.DescribeTimeout}).Describe(exts)
 	tr.answers = answers
 	advertisement, err := json.Marshal(tr.advertisement())
 	if err != nil {
@@ -83,8 +83,8 @@ func (tr *Tree) discoverExtensions() error {
 			DisableFlagParsing: true,
 			Annotations:        map[string]string{extensionAnnotation: ext.Path},
 			ValidArgsFunction:  extensionCompletion(ext),
-			RunE: func(_ *cobra.Command, args []string) error {
-				code := tr.dispatch(ext.Name, args, os.Stdout, os.Stderr)
+			RunE: func(cc *cobra.Command, args []string) error {
+				code := tr.dispatch(ext.Name, args, cc.InOrStdin(), cc.OutOrStdout(), cc.ErrOrStderr())
 				if code != ExitOK {
 					return Exit(code, nil)
 				}
@@ -101,8 +101,8 @@ func (tr *Tree) discoverExtensions() error {
 
 // dispatch runs one extension with its arguments untouched. It only
 // returns when the extension could not be started, or when the host could
-// not replace itself.
-func (tr *Tree) dispatch(name string, args []string, stdout, stderr io.Writer) int {
+// not replace itself, except that a test's RunExtension hook may return.
+func (tr *Tree) dispatch(name string, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	ext, err := extension.Lookup(tr.Tool.Name, tr.path, name)
 	if err != nil {
 		fmt.Fprintf(stderr, "%s: unknown command %q: no %s-%s on PATH\nRun '%s help' for the commands.\n",
@@ -116,6 +116,16 @@ func (tr *Tree) dispatch(name string, args []string, stdout, stderr io.Writer) i
 	env := tr.env
 	if env == nil {
 		env = os.Environ()
+	}
+	if tr.Tool.RunExtension != nil {
+		code, err := tr.Tool.RunExtension(context.Background(), ext, args, env, stdin, stdout, stderr)
+		if err != nil {
+			fmt.Fprintf(stderr, "%s: %s: %v\n", tr.Tool.Name, term.CleanLine(name), err)
+			if code == ExitOK {
+				return ExitExtensionFailed
+			}
+		}
+		return code
 	}
 	if err := extension.Exec(ext, args, env); err != nil {
 		fmt.Fprintf(stderr, "%s: %s: %v\n", tr.Tool.Name, term.CleanLine(name), err)

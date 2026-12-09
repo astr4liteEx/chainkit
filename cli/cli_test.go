@@ -6,15 +6,18 @@ import (
 	"encoding/json/jsontext"
 	"encoding/json/v2"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/astr4liteEx/chainkit/extension"
 	"github.com/astr4liteEx/chainkit/record"
 )
 
@@ -156,6 +159,9 @@ esac`)
 	}
 	if seen["asset"] == nil || seen["asset"]["source"] != "builtin" || seen["asset"]["summary"] != "Work with assets" {
 		t.Errorf("asset record = %v", seen["asset"])
+	}
+	if seen["asset add"] == nil || seen["asset add"]["summary"] != "Add a scan" {
+		t.Errorf("noun action missing from help --json: %v", seen["asset add"])
 	}
 	if seen["tag"] == nil || seen["tag"]["source"] != "extension" || seen["tag"]["path"] != filepath.Join(dir, "fake-tag") {
 		t.Errorf("tag record = %v", seen["tag"])
@@ -350,6 +356,65 @@ exit 7`)
 	}
 	if !strings.Contains(stderr, "stderr="+bin) {
 		t.Errorf("stderr = %q", stderr)
+	}
+}
+
+func TestDescribeTimeoutIsBounded(t *testing.T) {
+	tool, _ := testTool(t)
+	tool.DescribeTimeout = 100 * time.Millisecond
+	dir := t.TempDir()
+	write(t, dir, "fake-slow", `sleep 5; printf '%s\n' '{"summary":"late"}'`)
+	tool.Path = dir
+	start := time.Now()
+	list := run(t, tool, "help", "--json")
+	if list.code != 0 || time.Since(start) > 2*time.Second {
+		t.Fatalf("help with a slow extension = %+v after %s", list, time.Since(start))
+	}
+	for _, doc := range documents(t, list.stdout) {
+		if doc["name"] == "slow" && doc["summary"] == "late" {
+			t.Fatalf("slow extension was not cut off: %v", doc)
+		}
+	}
+}
+
+func TestRunExtensionHookRunsWithoutReplacingTheTestProcess(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "fake-tag", `printf 'args=%s\n' "$*"
+IFS= read -r line
+printf 'stdin=%s\n' "$line"
+printf 'hook-stderr\n' >&2
+exit 9`)
+	tool, _ := testTool(t)
+	tool.Path = dir
+	tool.RunExtension = func(ctx context.Context, ext extension.Extension, args, env []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
+		cmd := exec.CommandContext(ctx, ext.Path, args...)
+		cmd.Env = env
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
+		err := cmd.Run()
+		var exit *exec.ExitError
+		if errors.As(err, &exit) {
+			return exit.ExitCode(), nil
+		}
+		if err != nil {
+			return ExitExtensionFailed, err
+		}
+		return ExitOK, nil
+	}
+	var stdout, stderr bytes.Buffer
+	code := Run(context.Background(), tool, []string{"--config", "x", "tag", "--x", "a"}, strings.NewReader("input\n"), &stdout, &stderr)
+	if code != 9 || !strings.Contains(stdout.String(), "args=--x a\n") || !strings.Contains(stdout.String(), "stdin=input\n") {
+		t.Fatalf("hook dispatch = %d, %q, %q", code, stdout.String(), stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "hook-stderr") {
+		t.Fatalf("hook stderr = %q", stderr.String())
+	}
+
+	tool.RunExtension = func(context.Context, extension.Extension, []string, []string, io.Reader, io.Writer, io.Writer) (int, error) {
+		return ExitOK, errors.New("cannot start")
+	}
+	failed := run(t, tool, "tag")
+	if failed.code != ExitExtensionFailed || !strings.Contains(failed.stderr, "cannot start") {
+		t.Fatalf("hook failure = %+v", failed)
 	}
 }
 
