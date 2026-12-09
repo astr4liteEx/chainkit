@@ -1,0 +1,37 @@
+{
+  "path": "sample.md",
+  "problems": [
+    {
+      "kind": "problem",
+      "schema_version": 1,
+      "path": "sample.md",
+      "line": 2,
+      "column": 12,
+      "end_column": 19,
+      "rule": "spell/SpellCheck",
+      "level": "warning",
+      "message": "Did you mean to spell `recieved` this way?",
+      "command": "tool"
+    },
+    {
+      "kind": "problem",
+      "schema_version": 1,
+      "rule": "input",
+      "level": "error",
+      "message": "line is not a JSON object",
+      "command": "tool"
+    },
+    {
+      "kind": "problem",
+      "schema_version": 1,
+      "path": "sample.md",
+      "line": 3,
+      "column": 1,
+      "end_column": 3,
+      "rule": "width/wide",
+      "level": "error",
+      "message": "the first character is wide",
+      "command": "tool"
+    }
+  ]
+}

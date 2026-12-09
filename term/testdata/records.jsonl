@@ -1,0 +1,10 @@
+{"kind":"finding","id":"F-003","severity":"critical","title":"Unauthenticated administrative interface","scope":"S-02"}
+{"kind":"finding","id":"F-004","severity":"high","title":"Outdated OpenSSH with known remote issues","scope":"S-02,S-03"}
+{"kind":"finding","id":"F-005","severity":"medium","title":"TLS certificate expired three months ago","scope":"S-03"}
+{"kind":"finding","id":"F-006","severity":"info","title":"Service banners disclose product versions","scope":"S-03"}
+{"kind":"command","name":"echo","source":"builtin","summary":"Print its arguments","path":""}
+{"kind":"command","name":"scan","source":"extension","summary":"Read a scan and emit results","path":"/usr/local/bin/tool-scan"}
+{"kind":"version","version":"1.2.3","schema_version":1,"schema_versions":{"finding":1},"format":2}
+{"kind":"x-sample","name":"wide","count":1000000,"flags":true,"note":"日本語 wide \u001b[2J text","secret":"q7Rz-fake-token-0123456789"}
+{"kind":"problem","path":"scan.jsonl","line":7,"level":"notice","rule":"input","message":"unknown level"}
+{"kind":"x-note","text":"kept whole","n":1}

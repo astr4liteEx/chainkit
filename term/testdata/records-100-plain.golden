@@ -1,0 +1,32 @@
+╭───────┬──────────┬───────────────────────────────────────────┬───────────╮
+│ ID    │ SEVERITY │ TITLE                                     │ SCOPE     │
+├───────┼──────────┼───────────────────────────────────────────┼───────────┤
+│ F-003 │ critical │ Unauthenticated administrative interface  │ S-02      │
+│ F-004 │ high     │ Outdated OpenSSH with known remote issues │ S-02,S-03 │
+│ F-005 │ medium   │ TLS certificate expired three months ago  │ S-03      │
+│ F-006 │ info     │ Service banners disclose product versions │ S-03      │
+╰───────┴──────────┴───────────────────────────────────────────┴───────────╯
+4 findings · critical 1 · high 1 · medium 1 · info 1
+╭──────┬───────────┬──────────────────────────────┬──────────────────────────╮
+│ NAME │ SOURCE    │ SUMMARY                      │ PATH                     │
+├──────┼───────────┼──────────────────────────────┼──────────────────────────┤
+│ echo │ builtin   │ Print its arguments          │                          │
+│ scan │ extension │ Read a scan and emit results │ /usr/local/bin/tool-scan │
+╰──────┴───────────┴──────────────────────────────┴──────────────────────────╯
+2 commands
+╭─────────┬────────┬────────╮
+│ VERSION │ SCHEMA │ FORMAT │
+├─────────┼────────┼────────┤
+│ 1.2.3   │ 1      │ 2      │
+╰─────────┴────────┴────────╯
+╭──────┬─────────┬───────┬──────────────────────────┬─────────────────╮
+│ NAME │ COUNT   │ FLAGS │ NOTE                     │ SECRET          │
+├──────┼─────────┼───────┼──────────────────────────┼─────────────────┤
+│ wide │ 1000000 │ true  │ 日本語 wide \x1b[2J text │ q7Rz…(26 chars) │
+╰──────┴─────────┴───────┴──────────────────────────┴─────────────────╯
+╭────────────┬──────┬────────┬───────┬───────────────╮
+│ PATH       │ LINE │ LEVEL  │ RULE  │ MESSAGE       │
+├────────────┼──────┼────────┼───────┼───────────────┤
+│ scan.jsonl │    7 │ notice │ input │ unknown level │
+╰────────────┴──────┴────────┴───────┴───────────────╯
+{"kind":"x-note","text":"kept whole","n":1}

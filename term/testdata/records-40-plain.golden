@@ -1,0 +1,50 @@
+╭───────┬───────┬──────────────┬───────╮
+│ ID    │ SEVE… │ TITLE        │ SCOPE │
+├───────┼───────┼──────────────┼───────┤
+│ F-003 │ crit… │ Unauthentic… │ S-02  │
+│       │       │ administrat… │       │
+│       │       │ interface    │       │
+│ F-004 │ high  │ Outdated     │ S-02… │
+│       │       │ OpenSSH with │       │
+│       │       │ known remote │       │
+│       │       │ issues       │       │
+│ F-005 │ medi… │ TLS          │ S-03  │
+│       │       │ certificate  │       │
+│       │       │ expired      │       │
+│       │       │ three months │       │
+│       │       │ ago          │       │
+│ F-006 │ info  │ Service      │ S-03  │
+│       │       │ banners      │       │
+│       │       │ disclose     │       │
+│       │       │ product      │       │
+│       │       │ versions     │       │
+╰───────┴───────┴──────────────┴───────╯
+4 findings · critical 1 · high 1 · medium 1 · info 1
+╭──────┬───────┬──────────────┬────────╮
+│ NAME │ SOUR… │ SUMMARY      │ PATH   │
+├──────┼───────┼──────────────┼────────┤
+│ echo │ buil… │ Print its    │        │
+│      │       │ arguments    │        │
+│ scan │ exte… │ Read a scan  │ /usr/… │
+│      │       │ and emit     │        │
+│      │       │ results      │        │
+╰──────┴───────┴──────────────┴────────╯
+2 commands
+╭─────────┬────────┬────────╮
+│ VERSION │ SCHEMA │ FORMAT │
+├─────────┼────────┼────────┤
+│ 1.2.3   │ 1      │ 2      │
+╰─────────┴────────┴────────╯
+╭──────┬──────┬──────┬──────────────┬──────╮
+│ NAME │ COU… │ FLA… │ NOTE         │ SEC… │
+├──────┼──────┼──────┼──────────────┼──────┤
+│ wide │ 100… │ true │ 日本語 wide  │ q7R… │
+│      │      │      │ \x1b[2J text │      │
+╰──────┴──────┴──────┴──────────────┴──────╯
+╭──────┬──────┬──────┬──────┬──────────────╮
+│ PATH │ LINE │ LEV… │ RULE │ MESSAGE      │
+├──────┼──────┼──────┼──────┼──────────────┤
+│ sca… │    7 │ not… │ inp… │ unknown      │
+│      │      │      │      │ level        │
+╰──────┴──────┴──────┴──────┴──────────────╯
+{"kind":"x-note","text":"kept whole","n":1}

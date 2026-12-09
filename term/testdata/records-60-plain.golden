@@ -1,0 +1,40 @@
+╭───────┬──────────┬───────────────────────────┬───────────╮
+│ ID    │ SEVERITY │ TITLE                     │ SCOPE     │
+├───────┼──────────┼───────────────────────────┼───────────┤
+│ F-003 │ critical │ Unauthenticated           │ S-02      │
+│       │          │ administrative interface  │           │
+│ F-004 │ high     │ Outdated OpenSSH with     │ S-02,S-03 │
+│       │          │ known remote issues       │           │
+│ F-005 │ medium   │ TLS certificate expired   │ S-03      │
+│       │          │ three months ago          │           │
+│ F-006 │ info     │ Service banners disclose  │ S-03      │
+│       │          │ product versions          │           │
+╰───────┴──────────┴───────────────────────────┴───────────╯
+4 findings · critical 1 · high 1 · medium 1 · info 1
+╭──────┬───────────┬──────────────┬────────────────────────╮
+│ NAME │ SOURCE    │ SUMMARY      │ PATH                   │
+├──────┼───────────┼──────────────┼────────────────────────┤
+│ echo │ builtin   │ Print its    │                        │
+│      │           │ arguments    │                        │
+│ scan │ extension │ Read a scan  │ /usr/local/bin/tool-s… │
+│      │           │ and emit     │                        │
+│      │           │ results      │                        │
+╰──────┴───────────┴──────────────┴────────────────────────╯
+2 commands
+╭─────────┬────────┬────────╮
+│ VERSION │ SCHEMA │ FORMAT │
+├─────────┼────────┼────────┤
+│ 1.2.3   │ 1      │ 2      │
+╰─────────┴────────┴────────╯
+╭──────┬─────────┬───────┬───────────────┬─────────────────╮
+│ NAME │ COUNT   │ FLAGS │ NOTE          │ SECRET          │
+├──────┼─────────┼───────┼───────────────┼─────────────────┤
+│ wide │ 1000000 │ true  │ 日本語 wide   │ q7Rz…(26 chars) │
+│      │         │       │ \x1b[2J text  │                 │
+╰──────┴─────────┴───────┴───────────────┴─────────────────╯
+╭────────────┬──────┬────────┬───────┬───────────────╮
+│ PATH       │ LINE │ LEVEL  │ RULE  │ MESSAGE       │
+├────────────┼──────┼────────┼───────┼───────────────┤
+│ scan.jsonl │    7 │ notice │ input │ unknown level │
+╰────────────┴──────┴────────┴───────┴───────────────╯
+{"kind":"x-note","text":"kept whole","n":1}

@@ -1,0 +1,15 @@
+[1;33mwarning[spell/SpellCheck][m [1mDid you mean to spell `recieved` this way?[m
+  [34m-->[m sample.md:2:12
+   [34m|[m
+ [34m2[m [34m|[m The client recieved a reset email.
+   [34m|[m            [1;33m^^^^^^^^[m
+
+[1;31merror[input][m [1mline is not a JSON object[m
+
+[1;31merror[width/wide][m [1mthe first character is wide[m
+  [34m-->[m sample.md:3:1
+   [34m|[m
+ [34m3[m [34m|[m 日本語のテキスト
+   [34m|[m [1;31m^^[m
+
+2 errors, 1 warning
