@@ -290,7 +290,7 @@ func decodeProblem(rec record.Rec) (record.Problem, bool) {
 	if err := rec.Decode(&p, 1); err != nil {
 		return record.Problem{}, false
 	}
-	if p.Rule == "" || p.Level != record.Error && p.Level != record.Warning {
+	if p.Rule == "" || p.Command == "" || p.Level != record.Error && p.Level != record.Warning {
 		return record.Problem{}, false
 	}
 	return p, true
