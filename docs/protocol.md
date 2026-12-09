@@ -23,11 +23,12 @@ nessie items scan.nessus | kb match | rpt scope match | rpt finding add
 - **P1.3 — Ownership.** Each kind has exactly one owner: the repository that
   defines and publishes its schema. Other tools may read and emit the kind
   but never redefine it. chainkit owns the shared `problem`, `command` and
-  `version` kinds; the shared `observation` kind is to be added before a
-  second scanner. rpt owns `finding`, `scope`, `report`, `location`, `config`,
-  `evidence` and `page`. Domain-specific kinds are prefixed with their domain,
-  for example `nessus-result`, `nessus-host` and `kb-entry`; unprefixed names
-  are reserved for kinds intended for use across tools.
+  `version` kinds. Shared `observation`, `host`, `service` and `component`
+  kinds are planned; `observation` is to be added before a second scanner.
+  rpt owns `finding`, `scope`, `report`, `location`, `config`, `evidence` and
+  `page`. Domain-specific kinds are prefixed with their domain, for example
+  `nessus-result`, `nessus-host` and `kb-entry`; unprefixed names are reserved
+  for kinds intended for use across tools.
 - **P1.4 — Unknown members.** A tool that changes a record changes only the
   members it owns and writes every other member back unchanged, so newer
   fields survive older tools.
