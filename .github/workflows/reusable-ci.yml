@@ -7,6 +7,18 @@ on:
         description: Install the pinned Python SDK tooling used by rpt
         type: boolean
         default: false
+      chainkit-repository:
+        description: Owner and repository containing the shared scripts
+        type: string
+        default: ""
+      chainkit-ref:
+        description: Ref of the shared scripts
+        type: string
+        default: ""
+    secrets:
+      chainkit-read-token:
+        description: Read access to chainkit when it is private
+        required: false
 
 permissions:
   contents: read
@@ -16,9 +28,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - if: inputs.chainkit-repository != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.chainkit-repository }}
+          ref: ${{ inputs.chainkit-ref }}
+          path: .chainkit-workflow-checkout
+          token: ${{ secrets['chainkit-read-token'] || github.token }}
+      - if: inputs.chainkit-repository != ''
+        run: mv .chainkit-workflow-checkout "$RUNNER_TEMP/chainkit"
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
       - if: inputs.install-uv
         run: pipx install uv==0.13.9
       - run: scripts/check.sh
+        env:
+          CHAINKIT_DIR: ${{ inputs.chainkit-repository != '' && format('{0}/chainkit', runner.temp) || '' }}
