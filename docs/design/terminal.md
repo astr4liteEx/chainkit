@@ -13,13 +13,13 @@ stable IDs beginning with **T**, so a test or a review can name one.
 **What the tools do today.** They share the look, not the code: rpt and
 themis draw with lipgloss, kb and `cross-tool-plugins` write their own escape
 codes, and nessie has its own Rust code. This page describes what they share.
-Where they differ it follows rpt, and every difference is recorded in
-`tools/handoff/differences.md`. Three kinds of entry there need the user's
-eye: the rules this page takes from the other tools because rpt has no
-equivalent (T3.4, T3.7, T4.3, T5.7, T6.1); the three where it knowingly goes
-further than rpt (T4.4, T5.6, T9.3, each a defect in rpt's drawing rather
-than a choice it made); and the two where rpt does not yet meet a rule it
-already has (T4.1, T8.6).
+Where they differ it follows rpt, and every difference is recorded in the
+rebuild's notes, `tools/handoff/differences.md`, outside this repository.
+Three kinds of entry there need the user's eye: the rules this page takes
+from the other tools because rpt has no equivalent (T3.4, T3.7, T4.3, T5.7,
+T6.1); the three where it knowingly goes further than rpt (T4.4, T5.6, T9.3,
+each a defect in rpt's drawing rather than a choice it made); and the two
+where rpt does not yet meet a rule it already has (T4.1, T8.6).
 
 | Tool | How it draws today |
 | --- | --- |
