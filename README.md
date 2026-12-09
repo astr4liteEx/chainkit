@@ -7,7 +7,7 @@ the tools draw on a terminal is in
 [docs/design/web.md](docs/design/web.md), the conformance runner is
 in `conformance/`, and the first integration test exercises the
 Nessus-to-report chain using the sibling checkouts. The shared Go packages
-are `record` (records, problems, stream and emission), `extension`
+are `record` (records, problems, shared kinds, stream and emission), `extension`
 (discovery, description, compatibility and execution), `cli` (cobra and
 fang commands, help, completion and dispatch) and `term` (the terminal
 look).
@@ -70,8 +70,9 @@ unavailable. The per-kind version and legacy migration rules are in
 
 `schema/testdata/<kind>/{valid,invalid}/*.json` holds language-neutral cases
 for the shared `observation`, `host`, `service` and `component` kinds. The
-Python schema tests load every case, and the Go type tests can use the same
-files when those types land. Each invalid case isolates one broken rule.
+Python schema tests load every case, and the Go type tests load and re-emit
+each valid case from the same files. Each invalid case isolates one broken
+rule.
 
 `specs/` covers `rpt`, `nessie`, `kb`, `themis` and the two plugins that read
 records, `rpt-redact` and `rpt-render-md`. The last three need state a spec
