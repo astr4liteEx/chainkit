@@ -37,9 +37,11 @@ and nested KB provenance. It checks the stored report with `validate` and
 `assemble`. A scan truncated by 40 bytes must pass its error problem through
 the pipeline, exit nonzero at the writer, and leave both an empty and a
 populated report unchanged. A separate scope chain tests the same failure
-property and imports all three hosts from the whole scan. The finding writer
-also receives real scoped findings followed by the error directly, since the
-current scope matcher suppresses findings when an upstream error is present.
+property and imports all three hosts from the whole scan. `scope match` is a
+filter, so the truncated chain still carries its findings and the upstream
+problem to the writer, which is a sink: it must exit 1 and change nothing.
+The finding writer also receives scoped findings followed by the error
+directly, so its all-or-nothing rule is tested independently of the filter.
 
 ## Conformance
 

@@ -321,11 +321,18 @@ class NessusReportChain(unittest.TestCase):
         report = self.report("findings", scoped=True)
         before = snapshot(report)
         codes, outputs, errors = self.finding_chain(self.truncated, report)
-        self.assertEqual(codes, [1, 0, 1, 1], errors)
+        # scope match is a filter (P3.3): the upstream error passes through
+        # without becoming its own result, while the writer is a sink (P3.4)
+        # and must still fail without changing anything.
+        self.assertEqual(codes, [1, 0, 0, 1], errors)
         self.assert_upstream_problem(outputs)
         problem = outputs[0][-1]
         self.assertEqual(len(outputs[0][:-1]), 14)
         self.assert_targets(outputs[1][:-1], scoped=False)
+        self.assertEqual(
+            len(outputs[2]), len(outputs[1]), "scope match dropped findings"
+        )
+        self.assert_targets(outputs[2][:-1], scoped=True)
         self.assertEqual(snapshot(report), before)
 
         codes, outputs, errors = self.finding_chain(SCAN, report)
@@ -343,9 +350,10 @@ class NessusReportChain(unittest.TestCase):
         self.assertEqual(len(assembled), 1)
         self.assertEqual(assembled[0]["kind"], "report")
 
-        # scope match currently suppresses its findings when it sees the
-        # problem. Also send real scoped findings followed by that problem
-        # directly to the writer, so its own all-or-nothing rule is exercised.
+        # scope match now passes the findings and the upstream problem on
+        # unchanged (P3.3). Also send scoped findings followed by a problem
+        # directly to the writer, so its own all-or-nothing rule is exercised
+        # without relying on the filter's behaviour.
         payload = "".join(json.dumps(r) + "\n" for r in scoped_findings + [problem])
         for destination in [self.report("writer-empty", scoped=True), report]:
             before_writer = snapshot(destination)
@@ -364,7 +372,7 @@ class NessusReportChain(unittest.TestCase):
 
         populated = snapshot(report)
         codes, outputs, errors = self.finding_chain(self.truncated, report)
-        self.assertEqual(codes, [1, 0, 1, 1], errors)
+        self.assertEqual(codes, [1, 0, 0, 1], errors)
         self.assert_upstream_problem(outputs)
         self.assertEqual(snapshot(report), populated)
 
