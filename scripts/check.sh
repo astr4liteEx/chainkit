@@ -8,7 +8,10 @@ mkdir -p "$tools/bin" "$tools/.tmp"
 export PATH="$tools/bin:$PATH"
 
 echo "== shellcheck"
-shellcheck "$root/scripts/check.sh"
+shellcheck "$root/scripts/check.sh" "$root/scripts/release.sh" "$root/scripts/install.sh"
+
+echo "== packaging tests"
+PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_release.py"
 
 echo "== conformance tests"
 cd "$root"

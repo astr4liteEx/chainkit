@@ -69,3 +69,41 @@ report blocked. `specs/rpt-plugins-report.jsonl` is `rpt assemble --report
 rpt-plugins/testdata/report`, kept as a file because a spec's stdin is static;
 regenerate it if that fixture changes. What every tool fails today is recorded
 in `../handoff/conformance.md`.
+
+## Packaging
+
+`scripts/release.sh` and `scripts/install.sh` implement packaging for a
+checked-out tool. A tool supplies a trusted Bash file `.chainkit/package.sh`:
+
+```bash
+package_name=example
+package_builds=("example=./cmd/example")
+package_files=("README.md=README.md" "LICENSE=LICENSE")
+# Optional: stamp this Go string variable; omit if the tool has its own version.
+package_version_var=main.version
+# Optional: use the tag without its leading v in names and stamped versions.
+package_strip_v=1
+```
+
+Each build item is an archive-relative binary path followed by `=` and its Go
+package; each file item is a repository-relative source followed by `=` and
+its archive-relative destination. File items may be directories. A definition
+may provide `package_validate tag version snapshot` to check release-specific
+invariants and `package_stage directory tag version arch` to add generated
+assets. These functions run trusted repository code, not external input.
+
+From a tool directory, run `../chainkit/scripts/release.sh --snapshot` to
+build Linux amd64 and arm64 archives without a tag, or omit `--snapshot` for
+a clean tree on an exact `v*` tag. The latter checks the tag but never
+publishes it. `--root DIR` chooses the tool; `--output DIR` chooses the output
+instead of `dist/`. Existing output files are never overwritten. The archives
+and `SHA256SUMS` are reproducible for the same commit and toolchain.
+
+`../chainkit/scripts/install.sh --root DIR --bin-dir DIR [binary ...]`
+builds the named binaries, or all of them if none are named. Omitting
+`--bin-dir` uses `$PREFIX/bin` or `~/.local/bin`. Each archive contains the
+same installer and package definition; run `bash install.sh --bin-dir DIR`
+from it to install the prebuilt binaries without Go. Archive installers are
+deliberately non-executable so executable-discovery installers do not treat
+them as tools. Tool-specific installation of non-binary assets may need an
+additional hook; the common installer does not yet provide one.
