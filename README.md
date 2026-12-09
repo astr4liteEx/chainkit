@@ -12,6 +12,11 @@ are `record` (records, problems, stream and emission), `extension`
 fang commands, help, completion and dispatch) and `term` (the terminal
 look).
 
+`template/` is a working starting point for a new tool. Its
+`scripts/new-tool.sh` fills in a name and module path, and
+`conformance/test_template.py` generates a copy, builds it and runs the
+conformance runner against it.
+
 Run the full check from this directory:
 
 ```sh

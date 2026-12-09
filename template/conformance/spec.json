@@ -1,0 +1,12 @@
+{
+  "streams": [
+    {
+      "name": "filter",
+      "role": "filter",
+      "args": ["filter"],
+      "stdin": "../testdata/records.jsonl",
+      "large": "../testdata/large.jsonl",
+      "nested": "../testdata/records.jsonl"
+    }
+  ]
+}
