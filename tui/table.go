@@ -26,6 +26,7 @@ type TableRow struct {
 	ID           string
 	Cells        []string
 	Group        string
+	Depth        int
 	Severity     string
 	SeverityRank int
 	State        string
@@ -581,7 +582,7 @@ func (t *Table) rowLine(theme Theme, i int, widths, shown []int, inner int) stri
 			if t.sel[row.ID] {
 				mark = "[x] "
 			}
-			cell = mark + cell
+			cell = mark + strings.Repeat("  ", max(row.Depth, 0)) + cell
 		}
 		if k == 0 && row.Severity != "" {
 			cell = theme.SeverityStyle(row.Severity, row.SeverityRank).Render(cell)

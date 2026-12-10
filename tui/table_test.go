@@ -131,6 +131,31 @@ func TestTableDropsColumnsBeforeData(t *testing.T) {
 	}
 }
 
+func TestTableIndentsTreeRows(t *testing.T) {
+	theme, _ := ThemeByName("terminal", "", ProfileNone)
+	table := testTable()
+	table.SetRows([]TableRow{
+		{ID: "A-1", Cells: []string{"A-1", "server", "", ""}},
+		{ID: "C-1", Cells: []string{"C-1", "software", "unverified", ""}, Depth: 1},
+	})
+	view := stripANSI(table.View(theme, "", false, 60, 8, ""))
+	var root, child string
+	for _, line := range strings.Split(view, "\n") {
+		if strings.Contains(line, "A-1") {
+			root = line
+		}
+		if strings.Contains(line, "C-1") {
+			child = line
+		}
+	}
+	if root == "" {
+		t.Fatalf("tree root is missing:\n%s", view)
+	}
+	if strings.Index(child, "C-1")-strings.Index(root, "A-1") != 2 {
+		t.Fatalf("tree child is not indented once:\n%s", view)
+	}
+}
+
 func TestTableGolden(t *testing.T) {
 	theme, _ := ThemeByName("terminal", "", ProfileNone)
 	table := testTable()
