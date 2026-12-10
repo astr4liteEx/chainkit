@@ -33,7 +33,7 @@ replace github.com/astr4liteEx/chainkit/tui => ../chainkit/tui
 | `table.go` | `Table`/`Column`/`TableRow`: full-width columns, sort marker, grouped and foldable rows, caller-managed tree indentation by `TableRow.Depth`, selection and range APIs, pinned first column, responsive dropping by `Column.Priority`, empty/loading look |
 | `inspector.go` | `InspectorPlacementFor`/`InspectorWidth`/`InspectorHeight` and `InspectorFrame`: the on-demand right dock, bottom split or full-screen frame |
 | `form.go` | text/file/choice/flag/scope fields, defaults, required fields, paste, `Env`, `Label`, `View` |
-| `palette.go` | `Entry`/`Kind`, recents, ranking, folds, `Row`, `ArgLine`, `Palette` state and `View` |
+| `palette.go` | `Entry`/`Kind`, recents, ranking, folds, `Row`, `ArgLine`, `Palette` state and `View`, `PaletteSpacingRows` |
 | `copy.go` | OSC 52, the 1 MiB limit, `CopyTarget` and problem/file/line helpers |
 | `styled.go` | ANSI-aware cutting and measuring for already-styled text |
 
@@ -53,6 +53,18 @@ actions can then go to `list.HandleAction(action)`. A form returns
 the command. A palette returns an entry and either runs it at once or an
 `ArgLine` to edit. `CopyTo(w, target, reference)` writes the OSC 52 sequence
 and returns the toast text.
+
+The palette's `View` keeps one blank row under the query line and one before
+every group heading after the first, so a heading never touches the query or
+the group above it. Blank rows and headings are drawn rows only: `Move`,
+`Selected`, `ToggleFold` and the highlight count entries alone, and a scrolled
+window keeps the highlight in view without opening on a blank row. A palette
+shorter than `PaletteSpacingRows` (12 rows, the query line included) drops the
+blank rows before it gives up a command row; the headings stay. Set
+`RecentInGroups` to keep a recent entry in its group as well as under
+"recent", as report-tui does; by default it moves out of its group. A caller
+that maps a mouse row to an entry must skip the blank rows and headings as
+`View` draws them; report-tui and assetlist-tui do not hit-test the palette.
 
 Panel names are strings, so an application names its own views. The
 `tui.Panel*` constants and `RptTUICatalog()` are report-tui's names and keys, kept

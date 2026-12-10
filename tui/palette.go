@@ -99,7 +99,7 @@ func Order(entries []Entry, query string, recent []string, loading bool, open []
 	}
 	q := strings.ToLower(strings.TrimSpace(query))
 	if q == "" {
-		return grouped(entries, recent, loading, open, kinds)
+		return grouped(entries, recent, loading, open, kinds, false)
 	}
 	recency := func(e Entry) int {
 		for i, id := range recent {
@@ -164,7 +164,9 @@ func kindsIn(entries []Entry) []Kind {
 	return kinds
 }
 
-func grouped(entries []Entry, recent []string, loading bool, open []string, kinds []Kind) []Row {
+// grouped is the empty-query order. A recent entry leaves its group unless
+// keepRecent is set; a folded command always stays.
+func grouped(entries []Entry, recent []string, loading bool, open []string, kinds []Kind, keepRecent bool) []Row {
 	rows := []Row{}
 	used := map[int]bool{}
 	var recentRows []Row
@@ -218,7 +220,7 @@ func grouped(entries []Entry, recent []string, loading bool, open []string, kind
 				}
 				continue
 			}
-			if used[i] {
+			if used[i] && !keepRecent {
 				continue
 			}
 			members = append(members, Row{Kind: RowEntry, Entry: i})
@@ -312,10 +314,21 @@ type Palette struct {
 	Args    *ArgLine
 	Prefix  string
 	Err     string
+	// RecentInGroups lists a recent entry in its group as well as under
+	// "recent" while the query is empty, as report-tui's palette always has.
+	RecentInGroups bool
 }
 
-// Rows returns the current rows.
+// Rows returns the current rows. View, Selected, Move and ToggleFold all use
+// them, so the highlight drawn is the entry that runs.
 func (p *Palette) Rows() []Row {
+	if p.RecentInGroups && strings.TrimSpace(p.Query) == "" {
+		kinds := p.Kinds
+		if kinds == nil {
+			kinds = kindsIn(p.Entries)
+		}
+		return grouped(p.Entries, p.Recent, p.Loading, p.Open, kinds, true)
+	}
 	return Order(p.Entries, p.Query, p.Recent, p.Loading, p.Open, p.Kinds)
 }
 
@@ -430,8 +443,22 @@ func (p *Palette) folded(name string) bool {
 	return n > 1
 }
 
+// PaletteSpacingRows is the smallest View height that keeps the palette's
+// blank rows: one under the query line and one before every group heading
+// after the first, so no heading touches the query or the group above it. A
+// shorter palette, on a short terminal, drops them before it gives up a
+// command row; headings stay. A zero height draws every row and keeps them.
+const PaletteSpacingRows = 12
+
+// paletteLine is one drawn row of the palette's list.
+type paletteLine struct {
+	text  string
+	blank bool // a separator; never highlighted
+}
+
 // View draws the palette's query line, rows and argument line at width and
-// height cells. A zero height draws every row.
+// height cells. A zero height draws every row. Blank separators and headings
+// are drawn rows only: the highlight, Move and Selected count entries alone.
 func (p *Palette) View(t Theme, width, height int) string {
 	var lines []string
 	query := term.CleanLine(p.Query)
@@ -451,71 +478,72 @@ func (p *Palette) View(t Theme, width, height int) string {
 		}
 		return strings.Join(lines, "\n")
 	}
-	rows := p.Rows()
-	selected := 0
-	var body []string
-	for _, row := range rows {
-		switch row.Kind {
-		case RowHeader:
-			body = append(body, t.Faint(row.Header))
-		case RowLoading:
-			body = append(body, t.Faint("loading…"))
-		default:
-			i, _ := row.Index()
-			if i < 0 || i >= len(p.Entries) {
-				continue
-			}
-			e := p.Entries[i]
-			line := p.rowLine(t, e, row, width)
-			if row.Selectable() && selected == p.Sel {
-				line = t.Selected().Width(max(width, 0)).Render(line)
-			}
-			if row.Selectable() {
-				selected++
-			}
-			body = append(body, line)
-		}
-	}
-	if len(body) == 0 {
-		body = append(body, t.Faint("no matching commands"))
+	spaced := height <= 0 || height >= PaletteSpacingRows
+	body, at := p.body(t, width, spaced)
+	if spaced {
+		lines = append(lines, "")
 	}
 	if height > 0 {
-		head := len(lines)
-		room := max(height-head, 1)
+		room := max(height-len(lines), 1)
 		// Keep the highlighted row in view.
 		first := 0
-		if selectedIndex := p.selectedRow(body); selectedIndex >= 0 && selectedIndex >= room {
-			first = selectedIndex - room + 1
+		if at >= room {
+			first = at - room + 1
 		}
-		if first > len(body) {
-			first = len(body)
+		// The query's blank row is above the list already, so a scrolled
+		// window starts at the heading rather than on a second blank row.
+		if first < len(body) && body[first].blank {
+			first++
 		}
 		body = body[min(first, len(body)):]
 		if len(body) > room {
 			body = body[:room]
 		}
 	}
-	lines = append(lines, body...)
+	for _, line := range body {
+		lines = append(lines, line.text)
+	}
 	return strings.Join(lines, "\n")
 }
 
-func (p *Palette) selectedRow(body []string) int {
-	at := 0
-	rowIndex := 0
+// body draws the list under the query line and returns the index of the
+// highlighted row in it, or -1. With spaced, every heading after the first
+// row has a blank row above it.
+func (p *Palette) body(t Theme, width int, spaced bool) ([]paletteLine, int) {
+	var body []paletteLine
+	at := -1
+	selected := 0
 	for _, row := range p.Rows() {
-		if row.Kind == RowHeader || row.Kind == RowLoading {
-			rowIndex++
-			continue
-		}
-		if row.Selectable() {
-			if at == p.Sel {
-				return rowIndex
+		switch row.Kind {
+		case RowHeader:
+			if spaced && len(body) > 0 {
+				body = append(body, paletteLine{blank: true})
 			}
-			at++
+			body = append(body, paletteLine{text: t.Faint(row.Header)})
+		case RowLoading:
+			body = append(body, paletteLine{text: t.Faint("loading…")})
+		default:
+			if !row.Selectable() {
+				continue
+			}
+			highlighted := selected == p.Sel
+			selected++
+			i, _ := row.Index()
+			if i < 0 || i >= len(p.Entries) {
+				continue
+			}
+			line := p.rowLine(t, p.Entries[i], row, width)
+			if highlighted {
+				line = t.Selected().Width(max(width, 0)).Render(line)
+				at = len(body)
+			}
+			body = append(body, paletteLine{text: line})
 		}
-		rowIndex++
 	}
-	return -1
+	if len(body) == 0 {
+		body = append(body, paletteLine{text: t.Faint("no matching commands")})
+	}
+	return body, at
 }
 
 func (p *Palette) rowLine(t Theme, e Entry, row Row, width int) string {
