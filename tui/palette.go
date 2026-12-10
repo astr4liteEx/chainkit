@@ -8,7 +8,7 @@ import (
 )
 
 // Kind groups palette entries. An application can define its own; the four
-// rpt-tui kinds are here with their tags and group headings.
+// report-tui kinds are here with their tags and group headings.
 type Kind struct {
 	Tag   string
 	Group string
@@ -17,11 +17,11 @@ type Kind struct {
 var (
 	ChainKind     = Kind{Tag: "chain", Group: "chains"}
 	PluginKind    = Kind{Tag: "plugin", Group: "plugins"}
-	RptKind       = Kind{Tag: "rpt", Group: "rpt"}
+	RptKind       = Kind{Tag: "report", Group: "report"}
 	TUIActionKind = Kind{Tag: "tui", Group: "TUI actions"}
 )
 
-// DefaultKinds is rpt-tui's group order.
+// DefaultKinds is report-tui's group order.
 func DefaultKinds() []Kind { return []Kind{ChainKind, PluginKind, RptKind, TUIActionKind} }
 
 // Entry is one command in the palette.
@@ -34,7 +34,7 @@ type Entry struct {
 	Disabled string
 	Args     string
 	Builtin  bool
-	// Fold names a group of entries shown as one row, such as rpt's
+	// Fold names a group of entries shown as one row, such as report's
 	// "finding set" and "finding add" under "finding". Empty means no fold.
 	Fold string
 }
@@ -42,7 +42,7 @@ type Entry struct {
 // ID names the entry in history and recents: "plugin parse-nuclei".
 func (e Entry) ID() string { return e.Kind.Tag + " " + e.Name }
 
-// Action is the part after a command's name, for a folded rpt noun.
+// Action is the part after a command's name, for a folded report noun.
 func (e Entry) Action() string {
 	if _, a, ok := strings.Cut(e.Name, " "); ok {
 		return a
@@ -89,7 +89,7 @@ func (r Row) Index() (int, bool) {
 func (r Row) Selectable() bool { return r.Kind == RowEntry || r.Kind == RowFold || r.Kind == RowMember }
 
 // Order builds the palette's rows. With an empty query it shows recents, then
-// each kind in order; an rpt command with several actions is one fold row,
+// each kind in order; an report command with several actions is one fold row,
 // with its actions under it when its name is in open. A typed query shows the
 // matching entries, unfolded, ranked by name, letters in order, summary and
 // kind. Ties go to the most recent, then to kind order and input order.
@@ -280,8 +280,8 @@ type ArgLine struct {
 	Hint   string
 }
 
-// NewArgLine starts an empty line. Prefix is the program name, "rpt" for
-// rpt-tui and "inventory" for the inventory TUI.
+// NewArgLine starts an empty line. Prefix is the program name, "report" for
+// report-tui and "assetlist" for the asset list TUI.
 func NewArgLine(entry Entry, prefix string) *ArgLine {
 	usage := strings.TrimSpace(entry.Args)
 	rest := usage

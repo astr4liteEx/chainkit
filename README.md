@@ -28,7 +28,7 @@ Run the full check from this directory:
 ../../refactor/box/run scripts/check.sh
 ```
 
-The check builds `nessie`, `kb`, `rpt`, `inventory` and `assetcycle` from
+The check builds `scanparse`, `knowledgebase`, `report`, `assetlist` and `assetcheck` from
 their sibling repositories into `../bin`, then runs the tests in `chains/`.
 It needs Go 1.27, Python 3.9 or newer with `jsonschema` 4.25.1, and jq 1.7 or
 newer. The container provides these. It uses the checked-in scanner and KB
@@ -48,11 +48,11 @@ problem to the writer, which is a sink: it must exit 1 and change nothing.
 The finding writer also receives scoped findings followed by the error
 directly, so its all-or-nothing rule is tested independently of the filter.
 
-The phase 8 workflow chain imports a whole fixture network with `nessie
-assets`, checks every component with `assetcycle check`, verifies them, checks
-again and imports the assessments as `inventory-assessment`. It then compares
-two `inventory summary` runs byte for byte, matches the four table findings
-with `kb match`, adds them to a report, and refreshes only the section
+The phase 8 workflow chain imports a whole fixture network with `scanparse
+assets`, checks every component with `assetcheck check`, verifies them, checks
+again and imports the assessments as `assetlist-assessment`. It then compares
+two `assetlist summary` runs byte for byte, matches the four table findings
+with `knowledgebase match`, adds them to a report, and refreshes only the section
 **Outdated and unsupported** for every finding. Hand-written descriptions and
 remediations survive each refresh, a second refresh is byte-identical, and an
 invalid summary stream leaves the report unchanged.
@@ -63,8 +63,8 @@ invalid summary stream leaves the report unchanged.
 running it in a throwaway work folder, HOME and `XDG_*` folders:
 
 ```sh
-conformance/conformance.py ../bin/nessie --spec conformance/specs/nessie.json
-conformance/conformance.py ../bin/rpt --spec conformance/specs/rpt.json --verbose
+conformance/conformance.py ../bin/scanparse --spec conformance/specs/scanparse.json
+conformance/conformance.py ../bin/report --spec conformance/specs/report.json --verbose
 ```
 
 Every check names its rule (`P1.6`, `S2.15`), so a failure says which rule
@@ -90,14 +90,14 @@ Python schema tests load every case, and the Go type tests load and re-emit
 each valid case from the same files. Each invalid case isolates one broken
 rule.
 
-`specs/` covers `rpt`, `nessie`, `kb`, `themis` and the two plugins that read
-records, `rpt-redact` and `rpt-render-md`. The last three need state a spec
+`specs/` covers `report`, `scanparse`, `knowledgebase`, `prosecheck` and the two plugins that read
+records, `report-redact` and `report-render-md`. The last three need state a spec
 cannot create on its own, so they name it by absolute path in `env`: the
-pinned backends under `themis/.cache/data` and `rpt-plugins/.cache/data`,
+pinned backends under `prosecheck/.cache/data` and `report-plugins/.cache/data`,
 which each repository's own `scripts/check.sh` downloads, and `../bin` on
-`PATH` for the plugins, which call back into `rpt`. Without them those cases
-report blocked. `specs/rpt-plugins-report.jsonl` is `rpt assemble --report
-rpt-plugins/testdata/report`, kept as a file because a spec's stdin is static;
+`PATH` for the plugins, which call back into `report`. Without them those cases
+report blocked. `specs/report-plugins-report.jsonl` is `report assemble --report
+report-plugins/testdata/report`, kept as a file because a spec's stdin is static;
 regenerate it if that fixture changes. What every tool fails today is recorded
 in `../handoff/conformance.md`.
 
@@ -123,7 +123,7 @@ may provide `package_validate tag version snapshot` to check release-specific
 invariants and `package_stage directory tag version arch` to add generated
 assets. `package_images tag version` runs for `--images`, and
 `package_install ...` replaces the common binary selection when a tool has its
-own supported installer interface (kb's client/server choices, for example).
+own supported installer interface (knowledgebase's client/server choices, for example).
 Hooks can read the resolved `root`; these functions run trusted repository
 code, not external input.
 

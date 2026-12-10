@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       install-uv:
-        description: Install the pinned Python SDK tooling used by rpt
+        description: Install the pinned Python SDK tooling used by report
         type: boolean
         default: false
       chainkit-repository:

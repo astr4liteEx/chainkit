@@ -18,7 +18,7 @@ _Avoid_: record type
 **Record stream**:
 A sequence of records in JSON Lines, often passed between commands on standard
 input and output.
-_Avoid_: live stream (kb's live stream carries invalidations, not records)
+_Avoid_: live stream (knowledgebase's live stream carries invalidations, not records)
 
 **Problem**:
 A diagnostic reported as a `problem` record, such as a broken rule or an
@@ -31,12 +31,12 @@ finding (that belongs to a report), alert, issue
 
 **Report**:
 A plain folder holding a report's config, scope, pages and findings; the only
-state rpt has. Engagement details, such as client, dates and title, belong to
+state report has. Engagement details, such as client, dates and title, belong to
 whatever manages the project, not to the report.
 _Avoid_: project, engagement folder, workspace
 
 **Finding** (report finding):
-One issue found during a test and recorded in an rpt report.
+One issue found during a test and recorded in an report report.
 _Avoid_: issue, vuln, vulnerability, scanner result
 
 **Report page**:
@@ -46,7 +46,7 @@ config orders pages around the findings.
 _Avoid_: front matter, chapter, appendix finding
 
 **Scope row**:
-One entry of the agreed scope in an rpt report's `scope.csv`: a host, address
+One entry of the agreed scope in an report report's `scope.csv`: a host, address
 range or wildcard domain, optionally narrowed by port and protocol.
 _Avoid_: scope item, asset, in-scope host
 
@@ -57,13 +57,13 @@ or more targets.
 _Avoid_: asset, affected host (in data), endpoint
 
 **Report asset**:
-Evidence as an assembled rpt report gives it: its reference as written, its
+Evidence as an assembled report report gives it: its reference as written, its
 path in the report, its absolute file, and its media type.
 _Avoid_: asset alone across tools, evidence (the file in the report), attachment
 
 **Inventory asset**:
 A device in one project inventory, identified by an inventory ID.
-_Avoid_: asset alone across tools, scope row (the agreed scope belongs to rpt)
+_Avoid_: asset alone across tools, scope row (the agreed scope belongs to report)
 
 ## Changes and external programs
 

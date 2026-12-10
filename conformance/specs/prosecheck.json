@@ -7,11 +7,11 @@
       "role": "checker",
       "args": ["lint"],
       "env": {
-        "XDG_DATA_HOME": "/home/debian/.projects/tools/themis/.cache/data"
+        "XDG_DATA_HOME": "/home/debian/.projects/tools/prosecheck/.cache/data"
       },
-      "stdin": "rpt-findings.jsonl",
-      "large": "rpt-finding.jsonl",
-      "nested": "rpt-findings.jsonl"
+      "stdin": "report-findings.jsonl",
+      "large": "report-finding.jsonl",
+      "nested": "report-findings.jsonl"
     }
   ]
 }

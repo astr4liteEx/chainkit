@@ -65,12 +65,12 @@ func TestOutputProblemOnlyOnStderrWithTables(t *testing.T) {
 }
 
 func TestPlainProblemLine(t *testing.T) {
-	p := record.Problem{Path: "scan.jsonl", Line: 3, Column: 7, Level: record.Warning, Message: "host with no results", Command: "nessie"}
+	p := record.Problem{Path: "scan.jsonl", Line: 3, Column: 7, Level: record.Warning, Message: "host with no results", Command: "scanparse"}
 	if got, want := PlainProblem("tool", p), "tool: scan.jsonl:3:7: warning: host with no results\n"; got != want {
 		t.Errorf("PlainProblem = %q, want %q", got, want)
 	}
-	p = record.Problem{Level: record.Error, Message: "line is not a JSON object", Command: "nessie"}
-	if got, want := PlainProblem("", p), "nessie: line is not a JSON object\n"; got != want {
+	p = record.Problem{Level: record.Error, Message: "line is not a JSON object", Command: "scanparse"}
+	if got, want := PlainProblem("", p), "scanparse: line is not a JSON object\n"; got != want {
 		t.Errorf("PlainProblem without path = %q, want %q", got, want)
 	}
 }

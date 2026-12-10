@@ -6,36 +6,36 @@
       "name": "finding add",
       "role": "sink",
       "args": ["finding", "add", "--report", "$WORK"],
-      "fixture": "../../../rpt/testdata/fixture",
-      "stdin": "rpt-findings.jsonl",
-      "large": "rpt-finding.jsonl",
-      "nested": "rpt-findings.jsonl",
+      "fixture": "../../../report/testdata/fixture",
+      "stdin": "report-findings.jsonl",
+      "large": "report-finding.jsonl",
+      "nested": "report-findings.jsonl",
       "readback": ["finding", "get", "--report", "$WORK"]
     },
     {
       "name": "scope add",
       "role": "sink",
       "args": ["scope", "add", "--report", "$WORK"],
-      "fixture": "../../../rpt/testdata/fixture",
-      "stdin": "rpt-scope.jsonl",
-      "large": "rpt-scope-one.jsonl",
+      "fixture": "../../../report/testdata/fixture",
+      "stdin": "report-scope.jsonl",
+      "large": "report-scope-one.jsonl",
       "readback": ["scope", "get", "--report", "$WORK"]
     },
     {
       "name": "scope match",
       "role": "converter",
       "args": ["scope", "match", "--report", "$WORK"],
-      "fixture": "../../../rpt/testdata/fixture",
-      "stdin": "rpt-findings.jsonl",
-      "large": "rpt-finding.jsonl"
+      "fixture": "../../../report/testdata/fixture",
+      "stdin": "report-findings.jsonl",
+      "large": "report-finding.jsonl"
     },
     {
       "name": "table",
       "role": "filter",
       "args": ["table"],
-      "stdin": "rpt-findings.jsonl",
-      "large": "rpt-finding.jsonl",
-      "nested": "rpt-findings.jsonl"
+      "stdin": "report-findings.jsonl",
+      "large": "report-finding.jsonl",
+      "nested": "report-findings.jsonl"
     }
   ]
 }

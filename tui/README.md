@@ -28,7 +28,7 @@ replace github.com/astr4liteEx/chainkit/tui => ../chainkit/tui
 | --- | --- |
 | `theme.go` | `Theme`, `Colour`, 11 tokens, `Profile`, built-ins `charm`/`terminal`/`light`, severity names/globs/scale, selected and badge styles |
 | `theme_file.go` | `ThemeSpec`, `ParseThemeSpec`, `LoadThemeFile`, `ThemeNames`; a bad part falls back and is reported, never fatal |
-| `keys.go` | `Key` notation, `KeyFrom(tea.KeyPressMsg)`, actions/scopes, rpt-tui's default catalog, `NewBindings` with rebinding and clash resolution |
+| `keys.go` | `Key` notation, `KeyFrom(tea.KeyPressMsg)`, actions/scopes, report-tui's default catalog, `NewBindings` with rebinding and clash resolution |
 | `list.go` | `List` cursor, selection that survives `SetItems`, scrolling, `Row`, panel `View`, `CountLine` |
 | `table.go` | `Table`/`Column`/`TableRow`: full-width columns, sort marker, grouped and foldable rows, caller-managed tree indentation by `TableRow.Depth`, selection and range APIs, pinned first column, responsive dropping by `Column.Priority`, empty/loading look |
 | `inspector.go` | `InspectorPlacementFor`/`InspectorWidth`/`InspectorHeight` and `InspectorFrame`: the on-demand right dock, bottom split or full-screen frame |
@@ -44,7 +44,7 @@ theme, problems := tui.ThemeByName(themeName, configDir, tui.ProfileFromEnv(os.G
 bindings := tui.NewBindings(append(tui.CommonCatalog(), myActions...), keySettings, hotkeys)
 list := tui.NewList(tui.Item{ID: "A-1", Title: "Gateway"})
 form := tui.NewForm([]tui.Field{{Name: "NOTE", Label: "Note", Kind: tui.FieldText, Required: true}})
-palette := &tui.Palette{Entries: entries, Kinds: myKinds, Prefix: "inventory"}
+palette := &tui.Palette{Entries: entries, Kinds: myKinds, Prefix: "assetlist"}
 ```
 
 Key messages go through `bindings.ActionMsg(msg, panel)`; the shared list
@@ -55,7 +55,7 @@ the command. A palette returns an entry and either runs it at once or an
 and returns the toast text.
 
 Panel names are strings, so an application names its own views. The
-`tui.Panel*` constants and `RptTUICatalog()` are rpt-tui's names and keys, kept
+`tui.Panel*` constants and `RptTUICatalog()` are report-tui's names and keys, kept
 for the Go rewrite. Inventory views use `CommonCatalog()` and add their own
 actions.
 

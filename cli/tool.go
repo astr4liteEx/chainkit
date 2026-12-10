@@ -25,7 +25,7 @@ type Tool struct {
 	Summary        string // one line for the root help and --describe
 	Long           string // the root long help
 	Version        string // the release, or dev
-	Format         int    // rpt's report format; 0 when not applicable
+	Format         int    // report's report format; 0 when not applicable
 	SchemaVersions map[string]int
 
 	// Commands are the built-in entries, one cobra command per entry.

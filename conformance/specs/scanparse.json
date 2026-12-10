@@ -4,16 +4,16 @@
       "name": "items",
       "role": "filter",
       "args": ["items", "-"],
-      "stdin": "../../../nessie/testdata/golden/results-pro-10.jsonl",
+      "stdin": "../../../scanparse/testdata/golden/results-pro-10.jsonl",
       "large": "nessus-result.jsonl"
     },
     {
       "name": "table",
       "role": "filter",
       "args": ["table"],
-      "stdin": "../../../nessie/testdata/golden/results-pro-10.jsonl",
+      "stdin": "../../../scanparse/testdata/golden/results-pro-10.jsonl",
       "large": "nessus-result.jsonl",
-      "nested": "../../../nessie/testdata/golden/results-pro-10.jsonl"
+      "nested": "../../../scanparse/testdata/golden/results-pro-10.jsonl"
     }
   ],
   "sources": [
@@ -21,14 +21,14 @@
       "name": "results",
       "args": ["results", "$WORK/scan.nessus"],
       "file": "scan.nessus",
-      "stdin": "../../../nessie/testdata/scans/pro-10.nessus",
+      "stdin": "../../../scanparse/testdata/scans/pro-10.nessus",
       "truncate": 40
     },
     {
       "name": "hosts",
       "args": ["hosts", "$WORK/scan.nessus"],
       "file": "scan.nessus",
-      "stdin": "../../../nessie/testdata/scans/pro-10.nessus",
+      "stdin": "../../../scanparse/testdata/scans/pro-10.nessus",
       "truncate": 40
     }
   ]

@@ -4,13 +4,13 @@
       "name": "render-md",
       "role": "renderer",
       "args": ["--out", "$WORK/rendered"],
-      "fixture": "../../../rpt-plugins/testdata",
+      "fixture": "../../../report-plugins/testdata",
       "env": {
         "PATH": "/home/debian/.projects/tools/bin:/usr/bin:/bin",
-        "RPT_REPORT_DIR": "$WORK/report"
+        "REPORT_REPORT_DIR": "$WORK/report"
       },
-      "stdin": "rpt-plugins-report.jsonl",
-      "large": "rpt-finding.jsonl"
+      "stdin": "report-plugins-report.jsonl",
+      "large": "report-finding.jsonl"
     }
   ]
 }

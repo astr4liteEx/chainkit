@@ -15,8 +15,8 @@ import unittest
 
 TOOLS = Path(__file__).resolve().parents[2]
 BIN = TOOLS / "bin"
-KB = TOOLS / "knowledge-base"
-SCAN = TOOLS / "nessie/testdata/scans/pro-10.nessus"
+KB = TOOLS / "knowledgebase"
+SCAN = TOOLS / "scanparse/testdata/scans/pro-10.nessus"
 
 # (plugin ID, host, port, protocol), independent of the programs under test.
 # Two 57582 rows deliberately have the same target and must both be retained.
@@ -173,17 +173,17 @@ class NessusReportChain(unittest.TestCase):
         self.thread.start()
         self.addCleanup(self.stop_server)
         self.env = {
-            "PATH": f"{BIN}:{TOOLS / 'nessie/extensions'}:{os.environ['PATH']}",
+            "PATH": f"{BIN}:{TOOLS / 'scanparse/extensions'}:{os.environ['PATH']}",
             "HOME": str(self.home),
             "XDG_CONFIG_HOME": str(self.home / "config"),
             "XDG_DATA_HOME": str(self.home / "data"),
             "XDG_CACHE_HOME": str(self.home / "cache"),
             "TMPDIR": str(self.root),
             "LANG": "C.UTF-8",
-            "KB_URL": f"http://127.0.0.1:{self.server.server_port}",
-            "KB_TOKEN": "fixture-token",
-            "KB_CACHE": str(self.home / "kb-cache.sqlite"),
-            "NESSIE_BIN": str(BIN / "nessie"),
+            "KNOWLEDGEBASE_URL": f"http://127.0.0.1:{self.server.server_port}",
+            "KNOWLEDGEBASE_TOKEN": "fixture-token",
+            "KNOWLEDGEBASE_CACHE": str(self.home / "kb-cache.sqlite"),
+            "SCANPARSE_BIN": str(BIN / "scanparse"),
         }
         self.truncated = self.root / "truncated.nessus"
         self.truncated.write_bytes(SCAN.read_bytes()[:-40])
@@ -271,7 +271,7 @@ class NessusReportChain(unittest.TestCase):
 
     def report(self, name, scoped=False):
         report = self.root / name
-        self.command(str(BIN / "rpt"), "new", str(report))
+        self.command(str(BIN / "report"), "new", str(report))
         if scoped:
             (report / "scope.csv").write_text(
                 "id,host,port,protocol\nS-1,192.0.2.0/24,,\n"
@@ -283,14 +283,14 @@ class NessusReportChain(unittest.TestCase):
             [
                 # The report pipeline still consumes lossless Results until
                 # step 8.2 writes a shared finding emit.
-                [str(BIN / "nessie"), "results", "--raw", str(scan)],
+                [str(BIN / "scanparse"), "results", "--raw", str(scan)],
                 [
-                    str(BIN / "kb"), "match", "--key", "nessus.plugin_id",
+                    str(BIN / "knowledgebase"), "match", "--key", "nessus.plugin_id",
                     "--type", "report-finding", "--emit", "finding",
                     "--published-only",
                 ],
-                [str(BIN / "rpt"), "scope", "match", "--report", str(report)],
-                [str(BIN / "rpt"), "finding", "add", "--report", str(report)],
+                [str(BIN / "report"), "scope", "match", "--report", str(report)],
+                [str(BIN / "report"), "finding", "add", "--report", str(report)],
             ]
         )
 
@@ -304,12 +304,12 @@ class NessusReportChain(unittest.TestCase):
         actual = {}
         for finding in findings:
             self.assertEqual(finding["kind"], "finding")
-            kb = finding["x-kb"]
-            plugin = kb["slug"].removeprefix("fixture-")
+            knowledgebase = finding["x-kb"]
+            plugin = knowledgebase["slug"].removeprefix("fixture-")
             self.assertIn(plugin, PLUGIN_IDS)
             self.assertNotIn(plugin, actual)
             self.assertEqual(
-                kb["id"], self.server.entries["nessus.plugin_id"][plugin]["id"]
+                knowledgebase["id"], self.server.entries["nessus.plugin_id"][plugin]["id"]
             )
             actual[plugin] = collections.Counter()
             for target in finding["targets"]:
@@ -361,10 +361,10 @@ class NessusReportChain(unittest.TestCase):
         self.assert_targets(outputs[2], scoped=True)
         self.assert_targets(outputs[3], scoped=True)
         scoped_findings = outputs[2]
-        stored = self.command(str(BIN / "rpt"), "finding", "get", "--report", str(report))
+        stored = self.command(str(BIN / "report"), "finding", "get", "--report", str(report))
         self.assert_targets(stored, scoped=True)
-        self.command(str(BIN / "rpt"), "validate", "--report", str(report))
-        assembled = self.command(str(BIN / "rpt"), "assemble", "--report", str(report))
+        self.command(str(BIN / "report"), "validate", "--report", str(report))
+        assembled = self.command(str(BIN / "report"), "assemble", "--report", str(report))
         self.assertEqual(len(assembled), 1)
         self.assertEqual(assembled[0]["kind"], "report")
 
@@ -376,7 +376,7 @@ class NessusReportChain(unittest.TestCase):
         for destination in [self.report("writer-empty", scoped=True), report]:
             before_writer = snapshot(destination)
             result = subprocess.run(
-                [str(BIN / "rpt"), "finding", "add", "--report", str(destination)],
+                [str(BIN / "report"), "finding", "add", "--report", str(destination)],
                 input=payload,
                 cwd=self.root,
                 env=self.env,
@@ -400,8 +400,8 @@ class NessusReportChain(unittest.TestCase):
         def scope_chain(scan):
             return self.pipeline(
                 [
-                    [str(BIN / "nessie"), "scope", str(scan)],
-                    [str(BIN / "rpt"), "scope", "add", "--report", str(report)],
+                    [str(BIN / "scanparse"), "scope", str(scan)],
+                    [str(BIN / "report"), "scope", "add", "--report", str(report)],
                 ]
             )
 
@@ -418,7 +418,7 @@ class NessusReportChain(unittest.TestCase):
         self.assertEqual(len(outputs[0]), 3)
         self.assertEqual(len(outputs[1]), 3)
         self.assertEqual({r["host"] for r in outputs[1]}, hosts)
-        stored = self.command(str(BIN / "rpt"), "scope", "get", "--report", str(report))
+        stored = self.command(str(BIN / "report"), "scope", "get", "--report", str(report))
         self.assertEqual(len(stored), 3)
         self.assertEqual({r["host"] for r in stored}, hosts)
 

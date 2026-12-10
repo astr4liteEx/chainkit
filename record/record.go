@@ -183,7 +183,7 @@ func (Command) RecordKind() string       { return KindCommand }
 func (Command) RecordSchemaVersion() int { return 1 }
 
 // VersionInfo advertises the current version of each kind the tool's built-in
-// commands may newly produce. Format is rpt's report format, when applicable.
+// commands may newly produce. Format is report's report format, when applicable.
 type VersionInfo struct {
 	Kind           string                    `json:"kind"`
 	SchemaVersion  int                       `json:"schema_version,omitzero"`

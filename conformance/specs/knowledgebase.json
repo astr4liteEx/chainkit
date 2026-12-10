@@ -4,9 +4,9 @@
       "name": "table",
       "role": "filter",
       "args": ["table"],
-      "stdin": "../../../knowledge-base/seed/demo.jsonl",
+      "stdin": "../../../knowledgebase/seed/demo.jsonl",
       "large": "kb-entry.jsonl",
-      "nested": "../../../knowledge-base/seed/demo.jsonl"
+      "nested": "../../../knowledgebase/seed/demo.jsonl"
     }
   ]
 }

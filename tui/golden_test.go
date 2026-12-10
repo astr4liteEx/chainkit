@@ -34,7 +34,7 @@ func TestGoldenViews(t *testing.T) {
 			{Kind: TUIActionKind, Name: "theme", Summary: "Switch the theme"},
 		},
 		Kinds:  DefaultKinds(),
-		Prefix: "rpt",
+		Prefix: "report",
 	}
 	golden(t, "palette-50.golden", p.View(theme, 50, 20))
 }

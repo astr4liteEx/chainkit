@@ -1,8 +1,8 @@
 """The phase 8 inventory-to-report workflow.
 
-Seed a report scope, import a whole fixture network with nessie, assess the
-imported components with assetcycle, verify them, assess again, turn the
-verified inventory into summary rows and kb table findings, and keep those
+Seed a report scope, import a whole fixture network with scanparse, assess the
+imported components with assetcheck, verify them, assess again, turn the
+verified inventory into summary rows and knowledgebase table findings, and keep those
 tables fresh without touching hand-written text.
 """
 
@@ -39,7 +39,7 @@ except ImportError:  # unittest discover -s chains puts chains/ on sys.path
     )
 
 
-SCAN = TOOLS / "nessie/testdata/scans/assets.nessus"
+SCAN = TOOLS / "scanparse/testdata/scans/assets.nessus"
 SCOPE = Path(__file__).resolve().parent / "testdata/assets-scope.csv"
 INVALID_SUMMARY = Path(__file__).resolve().parent / "testdata/invalid-summary.jsonl"
 AT = "2026-12-09T12:00:00Z"
@@ -84,7 +84,7 @@ class InventoryReportChain(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.home = self.root / "home"
         self.home.mkdir()
-        self.inventory = self.root / "inventory.jsonl"
+        self.inventory = self.root / "assetlist.jsonl"
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeKB)
         self.server.keys, self.server.typ = seeded_definitions()
@@ -93,17 +93,17 @@ class InventoryReportChain(unittest.TestCase):
         self.thread.start()
         self.addCleanup(self.stop_server)
         self.env = {
-            "PATH": f"{BIN}:{TOOLS / 'nessie/extensions'}:{os.environ['PATH']}",
+            "PATH": f"{BIN}:{TOOLS / 'scanparse/extensions'}:{os.environ['PATH']}",
             "HOME": str(self.home),
             "XDG_CONFIG_HOME": str(self.home / "config"),
             "XDG_DATA_HOME": str(self.home / "data"),
             "XDG_CACHE_HOME": str(self.home / "cache"),
             "TMPDIR": str(self.root),
             "LANG": "C.UTF-8",
-            "KB_URL": f"http://127.0.0.1:{self.server.server_port}",
-            "KB_TOKEN": "fixture-token",
-            "KB_CACHE": str(self.home / "kb-cache.sqlite"),
-            "NESSIE_BIN": str(BIN / "nessie"),
+            "KNOWLEDGEBASE_URL": f"http://127.0.0.1:{self.server.server_port}",
+            "KNOWLEDGEBASE_TOKEN": "fixture-token",
+            "KNOWLEDGEBASE_CACHE": str(self.home / "kb-cache.sqlite"),
+            "SCANPARSE_BIN": str(BIN / "scanparse"),
         }
 
     def stop_server(self):
@@ -192,12 +192,12 @@ class InventoryReportChain(unittest.TestCase):
                     stream.close()
 
     def import_scan(self):
-        self.command(str(BIN / "inventory"), "--file", str(self.inventory), "init")
+        self.command(str(BIN / "assetlist"), "--file", str(self.inventory), "init")
         codes, outputs, errors = self.pipeline(
             [
-                [str(BIN / "nessie"), "assets", str(SCAN)],
+                [str(BIN / "scanparse"), "assets", str(SCAN)],
                 [
-                    str(BIN / "inventory"), "--file", str(self.inventory),
+                    str(BIN / "assetlist"), "--file", str(self.inventory),
                     "import", "--scan", "assets.nessus",
                 ],
             ]
@@ -218,7 +218,7 @@ class InventoryReportChain(unittest.TestCase):
     def components(self):
         return records(
             self.invoke(
-                str(BIN / "inventory"), "--file", str(self.inventory),
+                str(BIN / "assetlist"), "--file", str(self.inventory),
                 "list", "--kind", "inventory-component",
             ).stdout
         )
@@ -227,11 +227,11 @@ class InventoryReportChain(unittest.TestCase):
         codes, outputs, errors = self.pipeline(
             [
                 [
-                    str(BIN / "inventory"), "--file", str(self.inventory),
+                    str(BIN / "assetlist"), "--file", str(self.inventory),
                     "component", "get",
                 ],
-                [str(BIN / "assetcycle"), "check", "--at", AT],
-                [str(BIN / "inventory"), "--file", str(self.inventory), "import"],
+                [str(BIN / "assetcheck"), "check", "--at", AT],
+                [str(BIN / "assetlist"), "--file", str(self.inventory), "import"],
             ]
         )
         self.assertEqual(codes, [0, 0, 0], errors)
@@ -241,14 +241,14 @@ class InventoryReportChain(unittest.TestCase):
         ids = sorted(r["id"] for r in self.components())
         self.assertTrue(ids)
         self.command(
-            str(BIN / "inventory"), "--file", str(self.inventory),
+            str(BIN / "assetlist"), "--file", str(self.inventory),
             "component", "verify", *ids, "--note", "checked the invented device page",
         )
         return ids
 
     def summary(self):
         result = self.invoke(
-            str(BIN / "inventory"), "--file", str(self.inventory), "summary"
+            str(BIN / "assetlist"), "--file", str(self.inventory), "summary"
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
@@ -257,11 +257,11 @@ class InventoryReportChain(unittest.TestCase):
         codes, outputs, errors = self.pipeline(
             [
                 [
-                    str(BIN / "inventory"), "--file", str(self.inventory),
+                    str(BIN / "assetlist"), "--file", str(self.inventory),
                     "summary",
                 ],
                 [
-                    str(BIN / "kb"), "match", "--type", "report-finding",
+                    str(BIN / "knowledgebase"), "match", "--type", "report-finding",
                     "--emit", "table", "--require-all", "--quiet",
                 ],
             ]
@@ -271,8 +271,8 @@ class InventoryReportChain(unittest.TestCase):
 
     def report(self, name):
         report = self.root / name
-        self.command(str(BIN / "rpt"), "new", str(report))
-        (report / "rpt.yaml").write_text(
+        self.command(str(BIN / "report"), "new", str(report))
+        (report / "report.yaml").write_text(
             "format: 2\nrequired_sections: [description, remediation]\n"
         )
         (report / "scope.csv").write_bytes(SCOPE.read_bytes())
@@ -282,15 +282,15 @@ class InventoryReportChain(unittest.TestCase):
         codes, outputs, errors = self.pipeline(
             [
                 [
-                    str(BIN / "inventory"), "--file", str(self.inventory),
+                    str(BIN / "assetlist"), "--file", str(self.inventory),
                     "summary",
                 ],
                 [
-                    str(BIN / "kb"), "match", "--type", "report-finding",
+                    str(BIN / "knowledgebase"), "match", "--type", "report-finding",
                     "--emit", "table", "--require-all", "--quiet",
                 ],
-                [str(BIN / "rpt"), "scope", "match", "--report", str(report)],
-                [str(BIN / "rpt"), "finding", "add", "--report", str(report)],
+                [str(BIN / "report"), "scope", "match", "--report", str(report)],
+                [str(BIN / "report"), "finding", "add", "--report", str(report)],
             ]
         )
         self.assertEqual(codes, [0, 0, 0, 0], errors)
@@ -298,9 +298,9 @@ class InventoryReportChain(unittest.TestCase):
         for finding in outputs[3]:
             self.assertEqual(finding["kind"], "finding")
             self.assertIn(finding["title"], TITLES.values())
-        self.command(str(BIN / "rpt"), "validate", "--report", str(report))
+        self.command(str(BIN / "report"), "validate", "--report", str(report))
         stored = self.command(
-            str(BIN / "rpt"), "finding", "get", "--report", str(report)
+            str(BIN / "report"), "finding", "get", "--report", str(report)
         )
         self.assertEqual(len(stored), 4)
         return outputs, stored
@@ -391,11 +391,11 @@ class InventoryReportChain(unittest.TestCase):
         for finding in stored:
             for member, text in hand.items():
                 self.command(
-                    str(BIN / "rpt"), "finding", "set", "--report", str(report),
+                    str(BIN / "report"), "finding", "set", "--report", str(report),
                     finding["id"], member, text,
                 )
             result = self.invoke(
-                str(BIN / "rpt"), "finding", "set", "--report", str(report),
+                str(BIN / "report"), "finding", "set", "--report", str(report),
                 finding["id"], "sections.Outdated and unsupported",
                 input="| an old table |\n| --- |\n| stale |",
             )
@@ -409,7 +409,7 @@ class InventoryReportChain(unittest.TestCase):
             target = Path(finding["path"]).name
             self.assertIn(target, before)
             result = self.invoke(
-                str(BIN / "rpt"), "finding", "set", "--report", str(report),
+                str(BIN / "report"), "finding", "set", "--report", str(report),
                 finding["id"], "sections.Outdated and unsupported",
                 input=table,
             )
@@ -428,7 +428,7 @@ class InventoryReportChain(unittest.TestCase):
             self.assertNotIn("an old table", text, f"{title} kept its old table")
             current = next(
                 r for r in self.command(
-                    str(BIN / "rpt"), "finding", "get", "--report", str(report)
+                    str(BIN / "report"), "finding", "get", "--report", str(report)
                 )
                 if r["id"] == finding["id"]
             )
@@ -438,14 +438,14 @@ class InventoryReportChain(unittest.TestCase):
                 f"{title} did not get the emitted table",
             )
             result = self.invoke(
-                str(BIN / "rpt"), "finding", "set", "--report", str(report),
+                str(BIN / "report"), "finding", "set", "--report", str(report),
                 finding["id"], "sections.Outdated and unsupported",
                 input=table,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(snapshot(findings_dir), after, f"{title} is not refresh-stable")
             before = after
-        self.command(str(BIN / "rpt"), "validate", "--report", str(report))
+        self.command(str(BIN / "report"), "validate", "--report", str(report))
 
     def test_invalid_summary_leaves_the_report_unchanged(self):
         self.import_scan()
@@ -462,11 +462,11 @@ class InventoryReportChain(unittest.TestCase):
             [
                 ["cat", str(INVALID_SUMMARY)],
                 [
-                    str(BIN / "kb"), "match", "--type", "report-finding",
+                    str(BIN / "knowledgebase"), "match", "--type", "report-finding",
                     "--emit", "table", "--require-all",
                 ],
-                [str(BIN / "rpt"), "scope", "match", "--report", str(report)],
-                [str(BIN / "rpt"), "finding", "add", "--report", str(report)],
+                [str(BIN / "report"), "scope", "match", "--report", str(report)],
+                [str(BIN / "report"), "finding", "add", "--report", str(report)],
             ]
         )
         self.assertEqual(codes, [0, 1, 0, 1], errors)
@@ -477,24 +477,24 @@ class InventoryReportChain(unittest.TestCase):
         self.assertEqual(outputs[3], outputs[2], "the writer changed its input")
         self.assertEqual(snapshot(report), before)
 
-        broken = self.root / "broken-inventory.jsonl"
+        broken = self.root / "broken-assetlist.jsonl"
         broken.write_bytes(self.inventory.read_bytes() + b"not a record\n")
         codes, outputs, errors = self.pipeline(
             [
                 [
-                    str(BIN / "inventory"), "--file", str(broken), "summary",
+                    str(BIN / "assetlist"), "--file", str(broken), "summary",
                 ],
                 [
-                    str(BIN / "kb"), "match", "--type", "report-finding",
+                    str(BIN / "knowledgebase"), "match", "--type", "report-finding",
                     "--emit", "table", "--require-all",
                 ],
-                [str(BIN / "rpt"), "scope", "match", "--report", str(report)],
-                [str(BIN / "rpt"), "finding", "add", "--report", str(report)],
+                [str(BIN / "report"), "scope", "match", "--report", str(report)],
+                [str(BIN / "report"), "finding", "add", "--report", str(report)],
             ]
         )
         self.assertEqual(codes, [1, 0, 0, 1], errors)
         self.assertEqual(outputs[0][-1]["kind"], "problem")
-        self.assertEqual(outputs[1], outputs[0], "kb did not pass the summary problem on")
+        self.assertEqual(outputs[1], outputs[0], "knowledgebase did not pass the summary problem on")
         self.assertEqual(snapshot(report), before)
 
 

@@ -58,7 +58,7 @@ func commandName(c *cobra.Command) string {
 	return strings.TrimSpace(strings.TrimPrefix(c.CommandPath(), root.Name()+" "))
 }
 
-// usage is the command's synopsis, as rpt writes it: its examples when it
+// usage is the command's synopsis, as report writes it: its examples when it
 // has them, else its use line; a noun joins its actions' forms.
 func usage(c *cobra.Command) string {
 	if c.HasSubCommands() {

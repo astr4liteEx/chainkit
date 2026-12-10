@@ -1,0 +1,18 @@
+{
+  "streams": [
+    {
+      "name": "redact",
+      "role": "filter",
+      "args": ["--out", "$WORK/redacted"],
+      "fixture": "../../../report-plugins/testdata",
+      "env": {
+        "PATH": "/home/debian/.projects/tools/bin:/usr/bin:/bin",
+        "REPORT_REPORT_DIR": "$WORK/report",
+        "XDG_DATA_HOME": "/home/debian/.projects/tools/report-plugins/.cache/data"
+      },
+      "stdin": "report-plugins-report.jsonl",
+      "large": "report-finding.jsonl",
+      "nested": "report-plugins-report.jsonl"
+    }
+  ]
+}

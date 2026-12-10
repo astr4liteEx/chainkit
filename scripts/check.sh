@@ -27,16 +27,16 @@ go test -race -count=1 ./...
 echo "== TUI tests"
 (cd "$root/tui" && go test -race -count=1 ./...)
 
-echo "== build rpt"
-(cd "$tools/rpt" && go build -o "$tools/bin/rpt" ./cmd/rpt)
-echo "== build kb"
-(cd "$tools/knowledge-base" && go build -o "$tools/bin/kb" ./cmd/kb)
-echo "== build nessie"
-(cd "$tools/nessie" && go build -o "$tools/bin/nessie" ./cmd/nessie)
-echo "== build inventory"
-(cd "$tools/inventory" && go build -o "$tools/bin/inventory" ./cmd/inventory)
-echo "== build assetcycle"
-(cd "$tools/assetcycle" && go build -o "$tools/bin/assetcycle" ./cmd/assetcycle)
+echo "== build report"
+(cd "$tools/report" && go build -o "$tools/bin/report" ./cmd/report)
+echo "== build knowledgebase"
+(cd "$tools/knowledgebase" && go build -o "$tools/bin/knowledgebase" ./cmd/knowledgebase)
+echo "== build scanparse"
+(cd "$tools/scanparse" && go build -o "$tools/bin/scanparse" ./cmd/scanparse)
+echo "== build assetlist"
+(cd "$tools/assetlist" && go build -o "$tools/bin/assetlist" ./cmd/assetlist)
+echo "== build assetcheck"
+(cd "$tools/assetcheck" && go build -o "$tools/bin/assetcheck" ./cmd/assetcheck)
 
 echo "== chain tests"
 cd "$root"

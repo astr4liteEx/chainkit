@@ -9,7 +9,7 @@ func paletteEntries() []Entry {
 	return []Entry{
 		{Kind: ChainKind, Name: "validate", Summary: "Check the report", Key: "v"},
 		{Kind: RptKind, Name: "finding set", Summary: "Set a finding", Fold: "finding", Key: "s"},
-		{Kind: RptKind, Name: "finding add", Summary: "Add a finding", Fold: "finding", Args: "rpt finding add <file>"},
+		{Kind: RptKind, Name: "finding add", Summary: "Add a finding", Fold: "finding", Args: "report finding add <file>"},
 		{Kind: RptKind, Name: "scope match", Summary: "Match scope"},
 		{Kind: TUIActionKind, Name: "theme", Summary: "Switch the theme", Builtin: true},
 	}
@@ -28,7 +28,7 @@ func headers(rows []Row) []string {
 func TestPaletteOrderGrouped(t *testing.T) {
 	rows := Order(paletteEntries(), "", []string{"chain validate"}, false, nil, DefaultKinds())
 	got := headers(rows)
-	want := []string{"recent", "rpt", "TUI actions"}
+	want := []string{"recent", "report", "TUI actions"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("headers = %v", got)
 	}
@@ -57,7 +57,7 @@ func TestPaletteOrderRanking(t *testing.T) {
 		{Kind: TUIActionKind, Name: "other", Summary: "contains asset in summary"},
 		{Kind: PluginKind, Name: "x", Summary: "x"},
 	}
-	recent := []string{"rpt asset show", "chain asset list"}
+	recent := []string{"report asset show", "chain asset list"}
 	rows := Order(entries, "asset", recent, false, nil, nil)
 	if len(rows) != 3 {
 		t.Fatalf("got %d rows: %+v", len(rows), rows)
@@ -91,7 +91,7 @@ func TestPaletteOpenFold(t *testing.T) {
 }
 
 func TestPaletteState(t *testing.T) {
-	p := &Palette{Entries: paletteEntries(), Kinds: DefaultKinds(), Prefix: "rpt"}
+	p := &Palette{Entries: paletteEntries(), Kinds: DefaultKinds(), Prefix: "report"}
 	p.Move(1)
 	e, ok := p.Selected()
 	if !ok || e.Name != "finding set" {
@@ -122,10 +122,10 @@ func TestPaletteState(t *testing.T) {
 
 func TestPaletteChooseArgumentLine(t *testing.T) {
 	entries := []Entry{
-		{Kind: RptKind, Name: "finding add", Args: "rpt finding add <file>"},
+		{Kind: RptKind, Name: "finding add", Args: "report finding add <file>"},
 		{Kind: RptKind, Name: "validate"},
 	}
-	p := &Palette{Entries: entries, Prefix: "rpt"}
+	p := &Palette{Entries: entries, Prefix: "report"}
 	e, run := p.Choose()
 	if run || p.Args == nil || e.Name != "finding add" {
 		t.Fatalf("choose = %+v, %v, %+v", e, run, p.Args)
@@ -134,7 +134,7 @@ func TestPaletteChooseArgumentLine(t *testing.T) {
 		t.Errorf("hint = %q", p.Args.Hint)
 	}
 	p.Args.Text = "scan.jsonl"
-	if got := p.Args.Command(); got != "rpt finding add scan.jsonl" {
+	if got := p.Args.Command(); got != "report finding add scan.jsonl" {
 		t.Errorf("command = %q", got)
 	}
 	p.Args = nil
@@ -152,9 +152,9 @@ func TestPaletteChooseArgumentLine(t *testing.T) {
 
 func TestPaletteView(t *testing.T) {
 	theme, _ := BuiltinTheme("terminal")
-	p := &Palette{Entries: paletteEntries(), Kinds: DefaultKinds(), Prefix: "rpt"}
+	p := &Palette{Entries: paletteEntries(), Kinds: DefaultKinds(), Prefix: "report"}
 	view := p.View(theme, 60, 20)
-	for _, want := range []string{"type to filter", "chains", "rpt", "validate", "finding"} {
+	for _, want := range []string{"type to filter", "chains", "report", "validate", "finding"} {
 		if !strings.Contains(stripANSI(view), want) {
 			t.Errorf("view does not contain %q:\n%s", want, view)
 		}

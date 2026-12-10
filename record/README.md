@@ -1,7 +1,7 @@
 # Records
 
 `record` extracts the JSON Lines reader, member editor, emitter and problem
-type from rpt's Go SDK for use by all tools. `Records` yields original lines
+type from report's Go SDK for use by all tools. `Records` yields original lines
 and continues after malformed or oversized lines. Filters pass unknown kinds
 and upstream problems through from `Rec.Raw` unchanged. Use `Rec.Decode` with
 the versions that a reader actually understands; a missing version means 1.

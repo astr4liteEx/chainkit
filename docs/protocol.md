@@ -12,7 +12,7 @@ may import chainkit and any package a tool publishes as a library.
 
 ```sh
 set -o pipefail
-nessie items scan.nessus | kb match | rpt scope match | rpt finding add
+scanparse items scan.nessus | knowledgebase match | report scope match | report finding add
 ```
 
 ## 1. Records
@@ -25,7 +25,7 @@ nessie items scan.nessus | kb match | rpt scope match | rpt finding add
   but never redefine it. chainkit owns the shared `problem`, `command` and
   `version` kinds. The shared `observation`, `host`, `service` and
   `component` kinds are owned by chainkit, with schemas in `schema/`.
-  rpt owns `finding`, `scope`, `report`, `location`, `config`, `evidence` and
+  report owns `finding`, `scope`, `report`, `location`, `config`, `evidence` and
   `page`. Domain-specific kinds are prefixed with their domain, for example
   `nessus-result`, `nessus-host` and `kb-entry`; unprefixed names are reserved
   for kinds intended for use across tools.
@@ -57,7 +57,7 @@ nessie items scan.nessus | kb match | rpt scope match | rpt finding add
 These common member rules apply to chainkit's shared kinds, not to a scanner's
 lossless source kinds. For example, a `nessus-result` retains `port: 0` or an
 unsupported protocol; a converter applies P1.9 and P1.10 when it emits a
-shared kind. rpt's report-specific `finding` severity is selected from the
+shared kind. report's report-specific `finding` severity is selected from the
 report's configurable severities, which can include other names; do not
 relabel those existing findings as one of P1.11's values.
 
@@ -77,7 +77,7 @@ example:
 The map includes `version` and must agree with the version record's own
 version. Built-ins newly produce only the advertised version of each kind.
 The map advertises output, not which versions a tool can read or a promise to
-accept input. `format` is optional and reserved for rpt's report format.
+accept input. `format` is optional and reserved for report's report format.
 
 An extension declares `requires.schema_versions` as a map from each host
 output kind it depends on to an inclusive range, for example
@@ -90,20 +90,20 @@ and reported by the dispatcher's existing listing and warning behavior.
 Unrecognized requirement or range members also make compatibility unknown;
 preserve them rather than assuming they impose no constraint. A reader still
 refuses any version it does not know. `requires.format` remains a separate
-rpt report-format range; a missing or invalid advertised format is
+report report-format range; a missing or invalid advertised format is
 incompatible when the range is required. The old tool-wide
 `requires.schema_version` is rejected, not interpreted as a per-kind range.
 
-### Legacy rpt records
+### Legacy report records
 
-Current rpt used a tool-wide record-schema version 3, while most of its
+Current report used a tool-wide record-schema version 3, while most of its
 records omit `schema_version`. The old `version` record used that member for
 the tool-wide value. Under P1.5, absence is 1, and an isolated value 3 might
 instead mean the record kind's version 3. Neither identifies a legacy record.
 
 Identify a legacy capture only by trusted out-of-band provenance, such as a
 known producer build and capture manifest; quarantine inputs whose legacy
-status matters but is ambiguous. Preserve the original, validate known rpt-owned
+status matters but is ambiguous. Preserve the original, validate known report-owned
 records against the appropriate legacy schemas, then explicitly label those
 known v3 records, including embedded
 records. Never stamp unknown or extension-owned kinds. Transform legacy
@@ -159,7 +159,7 @@ A command declares every role whose promise it keeps on every run:
 - **P3.7 — Plain output.** A command whose records have one main target may
   offer `--plain`, which prints one target per line: `host`, `host:port` or a
   URL. It is for leaving the record world, for example
-  `nessie services --plain | httpx`, never for a pipeline between these tools.
+  `scanparse services --plain | httpx`, never for a pipeline between these tools.
   In this mode problems, including upstream problems, go to stderr only.
 
 For example:
@@ -189,7 +189,7 @@ P3.4 specify how upstream problems affect it.
 **P5.1 — Describe.** Given `--describe` as its only argument, the bare tool
 prints one JSON object on one line and exits 0 within 2 seconds, with no
 other effect. Every command answers too, for example
-`rpt finding add --describe`, without reading stdin or doing work.
+`report finding add --describe`, without reading stdin or doing work.
 
 ```json
 {"summary":"Match records to entries","input":"records","output":"records","reads":["nessus-result"],"emits":["finding","problem"],"roles":["converter"]}
@@ -211,8 +211,8 @@ other effect. Every command answers too, for example
 - **P5.6 — Command source.** A `command` record uses `source: "extension"`
   for an extension, not `plugin`; built-ins use `source: "builtin"`.
 
-The description is also the answer expected from an `rpt-<name>` extension,
-so a tool can be put on `PATH` as such an extension and shown in `rpt help`.
+The description is also the answer expected from an `report-<name>` extension,
+so a tool can be put on `PATH` as such an extension and shown in `report help`.
 
 ## 6. Settings and state
 

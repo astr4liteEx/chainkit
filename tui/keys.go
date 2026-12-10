@@ -9,7 +9,7 @@ import (
 )
 
 // Panel is a place keys can be scoped to. An application names its own
-// panels; these are rpt-tui's, kept so both interfaces use the same names.
+// panels; these are report-tui's, kept so both interfaces use the same names.
 type Panel string
 
 const (
@@ -242,7 +242,7 @@ func (s Scope) Label() string {
 // Action is the name keys: and the palette use.
 type Action string
 
-// The shared action names, also used by rpt-tui.
+// The shared action names, also used by report-tui.
 const (
 	ActionPalette        Action = "palette"
 	ActionQuit           Action = "quit"
@@ -318,7 +318,7 @@ func CommonCatalog() Catalog {
 	}
 }
 
-// RptTUICatalog holds rpt-tui's actions and default keys, for the Go rewrite.
+// RptTUICatalog holds report-tui's actions and default keys, for the Go rewrite.
 // It includes CommonCatalog and adds the report views and built-in chains.
 func RptTUICatalog() Catalog {
 	c := CommonCatalog()
@@ -327,7 +327,7 @@ func RptTUICatalog() Catalog {
 		Definition{ActionViewPages, "Show the Pages view", GlobalScope(), []string{"2"}, true},
 		Definition{ActionViewScope, "Show the Scope view", GlobalScope(), []string{"3"}, true},
 		Definition{ActionViewEvidence, "Show the Evidence view", GlobalScope(), []string{"4"}, true},
-		Definition{ActionValidate, "Run rpt validate", GlobalScope(), []string{"v"}, true},
+		Definition{ActionValidate, "Run report validate", GlobalScope(), []string{"v"}, true},
 		Definition{ActionEdit, "Run edit on the selected item", PanelsScope(PanelFindings, PanelPages, PanelProblems, PanelScope, PanelEvidence), []string{"e"}, true},
 		Definition{ActionRerun, "Run the selected run again", PanelsScope(PanelRuns), []string{"r"}, true},
 		Definition{ActionKillOrDelete, "Kill a live run, or delete a finished one", PanelsScope(PanelRuns), []string{"x"}, true},
@@ -460,7 +460,7 @@ type Bindings struct {
 }
 
 // NewBindings builds the defaults, applies settings, then hotkeys, finding
-// clashes exactly as rpt-tui does. Defaults never clash.
+// clashes exactly as report-tui does. Defaults never clash.
 func NewBindings(catalog Catalog, settings []Setting, hotkeys []Hotkey) *Bindings {
 	b := &Bindings{catalog: catalog, keys: map[Action][]Key{}, changed: map[Action]bool{}}
 	for _, d := range catalog {

@@ -12,7 +12,7 @@ It expands [style.md](../style.md) §4 and §10, and
 [protocol.md](../protocol.md) §3, which stay the contract. Rules here have
 stable IDs beginning with **W**, so a test or a review can name one.
 
-**Where it comes from.** kb's admin UI is the only web view in the ecosystem
+**Where it comes from.** knowledgebase's admin UI is the only web view in the ecosystem
 today, and it is the source of almost everything here: one hand-written
 stylesheet (`web/static/app.css`, 1177 lines), 21 Go `html/template` files,
 `app.js`, `theme.js`, `live.js`, the design note `.design/12-admin-ui.md`,
@@ -27,18 +27,18 @@ colours.
 
 That review has its own numbering — `C1`–`C12` for what is consistent,
 `W1`–`W19` for what is not, `A1`–`A11` for accessibility, `K1`–`K8` for what
-is kb's alone. Those are findings, not rules. A rule on this page always has
+is knowledgebase's alone. Those are findings, not rules. A rule on this page always has
 a dot in it: `W6.2`.
 
-**Where kb does not meet these rules yet.** Nineteen rules below are written
-the way the review asked for them, rather than the way kb draws them today.
+**Where knowledgebase does not meet these rules yet.** Nineteen rules below are written
+the way the review asked for them, rather than the way knowledgebase draws them today.
 They are defects the review found and reproduced, not new ideas, and each
 names the finding it comes from: W2.8 (A1, W8), W2.9 and W12.3 (A2), W2.10
 (A3), W5.9 (W15), W6.2 (W1), W6.3 (W4, A8), W6.5 (W2), W6.6 (W3), W6.9
 (W18), W7.2 (W7), W7.3 (W9), W7.12 (W5), W7.18 (W16), W8.10 (W12), W8.11
 (W14), W9.8 (W11), W12.5 (A9) and W14.4 (W10). Changes that are a matter of
 taste rather than a defect are not rules: they are in §17, for the user to
-decide (step 12.3 of the plan). What belongs to kb alone is in §16.
+decide (step 12.3 of the plan). What belongs to knowledgebase alone is in §16.
 
 ## 1. What a web view is, and when
 
@@ -48,7 +48,7 @@ decide (step 12.3 of the plan). What belongs to kb alone is in §16.
 - **W1.2** **The server renders HTML.** Go `html/template` (or the tool's
   equivalent), one page per request, no client-side framework, no bundler and
   no build step. The templates hold the markup; the handlers hold the
-  decisions (kb ADR 0005, 0009).
+  decisions (knowledgebase ADR 0005, 0009).
 - **W1.3** **A page shows what the records say.** Everything on a page comes
   from the same values the tool writes as records, so a page and a pipe cannot
   drift apart. The web adds presentation, never data of its own (compare
@@ -73,11 +73,11 @@ decide (step 12.3 of the plan). What belongs to kb alone is in §16.
   the rules that follow from it (sessions, rate limits, what may be shown)
   belong there, not in the templates.
 
-![kb's dashboard in the dark theme at 1440 px](web/dashboard-dark-1440.png)
+![knowledgebase's dashboard in the dark theme at 1440 px](web/dashboard-dark-1440.png)
 
 ## 2. Colour and themes
 
-Values are kb's, measured on the running server. Both themes are built from
+Values are knowledgebase's, measured on the running server. Both themes are built from
 four surfaces, four text tiers, an accent and four meaning colours.
 
 | Token | Dark | Light |
@@ -122,7 +122,7 @@ four surfaces, four text tiers, an accent and four meaning colours.
 - **W2.6** **The theme choice is the reader's, applied before the first
   paint.** A small script in `<head>`, loaded without `defer`, reads the saved
   choice and sets `data-theme` on `<html>`, so there is no flash of the other
-  theme. kb defaults to dark and remembers the toggle per browser
+  theme. knowledgebase defaults to dark and remembers the toggle per browser
   (`localStorage`, ADR 0013); whether a tool also follows the system setting
   is in §17.
 - **W2.7** **Colour is never the only signal** (T2.11). A severity, a level, a
@@ -146,7 +146,7 @@ four surfaces, four text tiers, an accent and four meaning colours.
 - **W2.10** **A control's resting boundary meets 3:1** against the surface it
   sits on (WCAG 1.4.11), so an empty field can be found without hovering it.
   At these hues that means at least 42 % lightness in dark and at most 59 %
-  in light; kb's `--color-input-border` is 1.31:1 and 1.58:1 today. (Review
+  in light; knowledgebase's `--color-input-border` is 1.31:1 and 1.58:1 today. (Review
   A3.)
 - **W2.11** **Tints are mixed from the meaning colour,** not hand-picked:
   `color-mix(in srgb, var(--color-negative) var(--tint), transparent)` for a
@@ -159,7 +159,7 @@ four surfaces, four text tiers, an accent and four meaning colours.
 
 ## 3. Severities, levels and states
 
-The web has no severity scale today: kb renders a finding's `severity` as an
+The web has no severity scale today: knowledgebase renders a finding's `severity` as an
 ordinary field value, and the word `severity` appears nowhere in its
 stylesheet, templates or scripts. These five colours are therefore new. They
 carry exactly the meanings of T3.1, `high` included, which keeps its own
@@ -192,7 +192,7 @@ and all ten pass AA for body text.
 - **W3.4** **Problem levels are `error` (`--color-negative`) and `warning`
   (`--color-warning`), both bold** (S5.4, T3.3).
 - **W3.5** **State words follow their meaning, not their tool,** in the same
-  five groups as T3.4. kb's `.status-*` classes already agree one for one;
+  five groups as T3.4. knowledgebase's `.status-*` classes already agree one for one;
   the web adds `valid`/`invalid` and the `*-after-force` family, which the
   terminal has no equivalent of yet.
 
@@ -218,14 +218,14 @@ and all ten pass AA for body text.
 ```
 
 - **W3.8** **The web's `--color-warning` is an amber,** between the severity
-  orange and the severity yellow, because kb uses it for alerts and states
+  orange and the severity yellow, because knowledgebase uses it for alerts and states
   already. So a `high` severity and a `warned` state can look alike at a
   glance; they are told apart by their words (W2.7) and by sitting in
   different columns. §17 offers the alternative.
 
 ## 4. Type
 
-- **W4.1** **One family, one scale.** kb sets JetBrains Mono everywhere, with
+- **W4.1** **One family, one scale.** knowledgebase sets JetBrains Mono everywhere, with
   a monospace stack behind it, because its content is slugs, keys, revisions,
   paths, records and diffs, which line up in a monospace face. The scale is
   11, 12, 13, 14, 15, 17 and 20 px (`--fs-h6` … `--fs-h1`), body 13 px,
@@ -281,7 +281,7 @@ and all ten pass AA for body text.
   nested scrollbars on one axis are a defect.
 - **W5.9** **Sticky layers have one order:** a section strip at the top of a
   page sits above a table's sticky header, and a table header inside a
-  sticky strip is not sticky at all. kb has `th` at `z-index: 1` and the type
+  sticky strip is not sticky at all. knowledgebase has `th` at `z-index: 1` and the type
   editor's section links at `z-index: 5`, both at `top: 0`, so a long table
   slides under the strip; a sticky element declares its offset from the one
   above it. (Review W15.)
@@ -298,7 +298,7 @@ and all ten pass AA for body text.
 - **W6.2** **Navigation never hides an item.** With more tabs than fit, the
   tools wrap to their own row, the labels shorten, or the overflow goes into a
   menu that says how many are in it — but no tab is cut off with no
-  affordance. kb clips the last tab between 1341 px and about 1.5 k px,
+  affordance. knowledgebase clips the last tab between 1341 px and about 1.5 k px,
   where the wider window is the worse one. (Review W1; visible in
   `web/dashboard-dark-1440.png`, where "Settings" shows as a bare "S".)
 - **W6.3** **One `h1` per page, in one place: the page's own title.** A list
@@ -314,7 +314,7 @@ and all ten pass AA for body text.
 - **W6.5** **Two tab components, named by their job.** *Page tabs* link to
   other pages or to a filtered view of this one and mark the current one.
   *Section links* jump within one long page and mark nothing. A third tab
-  look is not added; kb has three (`.nav-item`, `.widget-tabs`, `.tabs`).
+  look is not added; knowledgebase has three (`.nav-item`, `.widget-tabs`, `.tabs`).
   (Review W2.)
 - **W6.6** **`aria-current="page"` is the only value used** for "this is
   where you are", because every current marker in these views is a link to a
@@ -500,7 +500,7 @@ with it. A new component is added here before it is used twice.
 - **W7.18** **One chip, with named variants.** A chip is a small rounded
   label: `tag` for a value, `tag op` for an operation, `rule` for a rule name
   (W10.2), `count` for a number on a tab. They share the radius, the height
-  and the type size, and the variant says what the chip means. kb has four
+  and the type size, and the variant says what the chip means. knowledgebase has four
   near-identical chip classes with different meanings today. (Review W16.)
 
 ```html
@@ -608,7 +608,7 @@ with it. A new component is added here before it is used twice.
 - **W8.14** **A setting says where its value came from.** A chip beside the
   label names the source — a file, the built-in default, the database — and
   where a stored value overrides one of the others, the field offers to reset
-  it back. This is the clearest pattern in kb's settings page, and it belongs
+  it back. This is the clearest pattern in knowledgebase's settings page, and it belongs
   anywhere a tool's state can come from more than one place (style.md §7,
   protocol.md §6).
 
@@ -702,7 +702,7 @@ message and the field.
 
 ## 11. Live updates
 
-kb's model (ADR 0015) is the one to copy: the server says a view may have
+knowledgebase's model (ADR 0015) is the one to copy: the server says a view may have
 changed, the client reads it again with an ordinary GET, and the page works
 without any of it.
 
@@ -743,7 +743,7 @@ without any of it.
   control in both themes and never removed.
 - **W12.4** **A long header costs every page its first tab stops,** so the
   skip link (W6.7) is mandatory, and a navigation of more than about ten
-  items is a reason to group them (W6.2). kb's header is thirteen stops
+  items is a reason to group them (W6.2). knowledgebase's header is thirteen stops
   before any content. (Review A4.)
 - **W12.5** **Touch targets are at least 44 px under `pointer: coarse`,**
   including the small uppercase links — a widget's "ALL CHANGES →",
@@ -780,7 +780,7 @@ without any of it.
 - **W13.2** **No inline script, no inline style, no `on*` attribute,
   anywhere.** Not in a template, not in a partial, not in markup a script
   builds. A script sets classes and attributes; the stylesheet holds the
-  rules. kb's 105 measured page loads contain none of the three, and a test
+  rules. knowledgebase's 105 measured page loads contain none of the three, and a test
   enforces it (W15.4).
 - **W13.3** **No `eval` and no evaluated configuration.** A vendored library
   is configured to evaluate nothing and to run no script tags it receives.
@@ -854,9 +854,9 @@ without any of it.
   rule that is easiest to break by accident: every action reachable, every
   form submitting, nothing shown that cannot be used.
 
-## 16. What is kb's own
+## 16. What is knowledgebase's own
 
-These are kb's, not shared rules. Another tool's web view copies the shape
+These are knowledgebase's, not shared rules. Another tool's web view copies the shape
 where the shape is useful and leaves the vocabulary behind. Each is an
 example of a rule above, so the rule is the thing to follow.
 
@@ -870,7 +870,7 @@ example of a rule above, so the rule is the thing to follow.
   renderers, emits, checks, preview and YAML, as repeatable rows with section
   links. It is an example of a long configuration form (W6.5, W8.4, W8.9).
 - **Emits and records** — copy surfaces for a JSON record and for each
-  rendered format, because kb is a link in a pipeline rather than a
+  rendered format, because knowledgebase is a link in a pipeline rather than a
   destination. A web view for a chain tool wants this; a view that only
   administers something does not (W1.3, W7.21).
 - **Checks as external processes** — per-run status, exit code, duration,
@@ -887,18 +887,18 @@ example of a rule above, so the rule is the thing to follow.
   is a disclosure that must be read before it is used (W1.8, W7.16).
 - **The look itself** — the three-column dashboard of titled widgets, the
   sand accent and the monospace face for everything. The widget, status,
-  problem, form and table patterns above generalise; this is kb's taste, and
+  problem, form and table patterns above generalise; this is knowledgebase's taste, and
   it is §17.1.
 
 ## 17. Suggested changes, for the user to decide
 
 These are not rules. They are the choices the review left open, for step 12.3
-of the rebuild plan. Nothing in this section is implemented, and kb is not
+of the rebuild plan. Nothing in this section is implemented, and knowledgebase is not
 changed by any of it.
 
-1. **Whether every tool's web view takes kb's look** — the dashboard of
+1. **Whether every tool's web view takes knowledgebase's look** — the dashboard of
    titled widgets, the sand accent, and JetBrains Mono for all text (review
-   K8, W4.1). It suits kb, whose content is slugs, keys and records. A tool
+   K8, W4.1). It suits knowledgebase, whose content is slugs, keys and records. A tool
    whose web view is mostly prose might want a proportional face for body
    text and the monospace face for data only.
 2. **Whether `--color-warning` becomes the severity yellow** (W3.8). Today
@@ -907,20 +907,20 @@ changed by any of it.
    Unifying them — moving `--color-warning` to `hsl(48 80% 58%)` dark and
    `hsl(45 95% 27%)` light — would give the web exactly the terminal's five
    colours with no near-duplicate, at the cost of repainting every existing
-   alert, state and stat value in kb. The alternative is to keep kb's amber
+   alert, state and stat value in knowledgebase. The alternative is to keep knowledgebase's amber
    and rely on the words, which is what this page does today.
 3. **Whether dark stays the default with no automatic theme** (review A11,
-   kb ADR 0013 and 0018). A machine set to light still opens dark, and there
+   knowledgebase ADR 0013 and 0018). A machine set to light still opens dark, and there
    is no Auto. ADR 0018 proposes Auto/Dark/Light after v1; W2.6 would then
    gain a third state and `prefers-color-scheme` would decide the first paint.
 4. **Whether a risky confirmation becomes a real modal** (review A5, W7.15).
-   kb's force step is a `details` disclosure, which works with no JavaScript
+   knowledgebase's force step is a `details` disclosure, which works with no JavaScript
    but has no focus trap and no Escape, while `.design/12-admin-ui.md` calls
    it a dialog. The options are to keep the disclosure and stop calling it a
    dialog, or to move the step to its own page (W7.13), or to add a real
    `dialog` as an enhancement with the disclosure as the fallback.
 5. **Whether an editor repeats its primary action at the top** (review W6).
-   kb's edit pages put a submit button in the page head and again at the end
+   knowledgebase's edit pages put a submit button in the page head and again at the end
    of the form; on the entry editor the top one always says "Submit for
    review" even when the box below it changes what submitting does. The
    options are one button at the end, or two with the same text, kept in step
@@ -941,7 +941,7 @@ changed by any of it.
 | `web/entry-editor-dark-1440.png` | the editor: form fields, preview and validation in the side column |
 | `web/focus-ring-entries-1440.png` | the focus ring after a tab walk |
 
-The screenshots are from step 2.7's throwaway server, seeded with kb's own
+The screenshots are from step 2.7's throwaway server, seeded with knowledgebase's own
 demo entries and four invented proposals: documentation addresses and
 `example.test` names only, no scan, report or client data (S10.2). The other
 106 shots, the measurements and the review itself are in `tools/handoff/`,

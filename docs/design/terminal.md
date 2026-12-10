@@ -10,24 +10,24 @@ It expands [style.md](../style.md) §4 (S4.1–S4.14) and
 [protocol.md](../protocol.md) §3, which stay the contract. Rules here have
 stable IDs beginning with **T**, so a test or a review can name one.
 
-**What the tools do today.** They share the look, not the code: rpt and
-themis draw with lipgloss, kb and `cross-tool-plugins` write their own escape
-codes, and nessie has its own Rust code. This page describes what they share.
-Where they differ it follows rpt, and every difference is recorded in the
+**What the tools do today.** They share the look, not the code: report and
+prosecheck draw with lipgloss, knowledgebase and `cross-tool-plugins` write their own escape
+codes, and scanparse has its own Rust code. This page describes what they share.
+Where they differ it follows report, and every difference is recorded in the
 rebuild's notes, `tools/handoff/differences.md`, outside this repository.
 Three kinds of entry there need the user's eye: the rules this page takes
-from the other tools because rpt has no equivalent (T3.4, T3.7, T4.3, T5.7,
-T6.1); the three where it knowingly goes further than rpt (T4.4, T5.6, T9.3,
-each a defect in rpt's drawing rather than a choice it made); and the two
-where rpt does not yet meet a rule it already has (T4.1, T8.6).
+from the other tools because report has no equivalent (T3.4, T3.7, T4.3, T5.7,
+T6.1); the three where it knowingly goes further than report (T4.4, T5.6, T9.3,
+each a defect in report's drawing rather than a choice it made); and the two
+where report does not yet meet a rule it already has (T4.1, T8.6).
 
 | Tool | How it draws today |
 | --- | --- |
-| rpt | lipgloss, cobra and fang (`internal/cli/style.go`, `output.go`, `columns.go`, `clean.go`) |
-| themis | lipgloss, problems only (`problems/terminal.go`) |
-| kb | own escape codes (`internal/cli/style.go`, `table.go`, `detail.go`, `diag.go`) |
-| `inventory`, `assetcycle` | one package for both (`cross-tool-plugins/internal/cli/style.go`, `table.go`) |
-| nessie | own Rust code (`src/table.rs`, `src/diag.rs`) |
+| report | lipgloss, cobra and fang (`internal/cli/style.go`, `output.go`, `columns.go`, `clean.go`) |
+| prosecheck | lipgloss, problems only (`problems/terminal.go`) |
+| knowledgebase | own escape codes (`internal/cli/style.go`, `table.go`, `detail.go`, `diag.go`) |
+| `inventory`, `assetcheck` | one package for both (`cross-tool-plugins/internal/cli/style.go`, `table.go`) |
+| scanparse | own Rust code (`src/table.rs`, `src/diag.rs`) |
 
 ## 1. What is drawn, and when
 
@@ -48,7 +48,7 @@ where rpt does not yet meet a rule it already has (T4.1, T8.6).
   form** (S5.1, P3.2). Its `problem` record still goes down a pipe.
 - **T1.6** **Tables are flushed when the command ends,** after the stderr
   messages it has already printed. A command that keeps running, such as
-  `kb sync --watch`, flushes after each record instead, so a row appears when
+  `knowledgebase sync --watch`, flushes after each record instead, so a row appears when
   it happens.
 - **T1.7** **A `tool table` command draws records piped to it** and passes
   them on unchanged off a terminal (S4.2), so `tool x | jq … | tool table`
@@ -95,7 +95,7 @@ where rpt does not yet meet a rule it already has (T4.1, T8.6).
 | `low` | blue | `34` |
 | `info` | grey | `90` |
 
-- **T3.2** **A severity this page does not name is printed plain.** rpt's
+- **T3.2** **A severity this page does not name is printed plain.** report's
   report-specific `finding` severities come from the report's settings and may
   be any word (P1.11); they are never relabelled to be coloured.
 - **T3.3** **Problem levels are `error` (bold red) and `warning` (bold
@@ -147,7 +147,7 @@ where rpt does not yet meet a rule it already has (T4.1, T8.6).
 ## 5. Tables
 
 A table of four findings and one scope row at 100 columns, with its stderr
-problem above it (colour stripped; `rpt table`):
+problem above it (colour stripped; `report table`):
 
 ```
 warning[input] host with no results
@@ -228,8 +228,8 @@ them, headers included, cut with `…`.
 ╰───────┴───────┴───────────────┴──────╯
 ```
 
-The 100-column drawing above is rpt's own output. The two narrow ones differ
-from it in one cell: rpt breaks `S-02,S-03` across two lines today, where T4.4
+The 100-column drawing above is report's own output. The two narrow ones differ
+from it in one cell: report breaks `S-02,S-03` across two lines today, where T4.4
 cuts it. That difference, and the alternative of keeping one row per record and
 cutting only, are in `tools/handoff/differences.md` §4.
 
@@ -262,17 +262,17 @@ cutting only, are in `tools/handoff/differences.md` §4.
   faint note,** in aligned columns, with each problem's message faint and
   indented under it.
 - **T6.7** **Paths under the user's home are shown as `~/…`.**
-- **T6.8** **A question is a rounded box with a yellow border,** as rpt asks
+- **T6.8** **A question is a rounded box with a yellow border,** as report asks
   one, so a confirmation cannot be mistaken for output. It is asked only when
   stdin and stderr are both terminals; elsewhere the command needs `--yes`
   (S9.6).
 
-nessie's one-record scan view, with faint labels in a column, and kb's status
+scanparse's one-record scan view, with faint labels in a column, and knowledgebase's status
 view, with bold labels and facts joined by faint dots. Both are real output:
 
 ```
 Fixture compliance
-  File            nessie/testdata/scans/compliance.nessus
+  File            scanparse/testdata/scans/compliance.nessus
   Policy          Fixture audit
   Hosts           1
   1 result · medium 1
@@ -337,7 +337,7 @@ second has one, with its caret span.
   blue `|` bars, with the line number in blue in the gutter and the gutter
   padded to its width. Carets under the span are in the level's colour, and
   the first caret sits under the column's character, counted in screen cells
-  (T4.6). Where a tool has no source to show, as kb has none for a record
+  (T4.6). Where a tool has no source to show, as knowledgebase has none for a record
   stream, the block is left out rather than guessed at.
 - **T8.5** **A blank line follows each problem, and the totals come once at
   the end:** `N errors, M warnings`, each part in its colour, joined by `, `,
@@ -365,9 +365,9 @@ second has one, with its caret span.
   shows what was there, escaped, rather than being dropped.
 - **T9.3** `U+2028` and `U+2029`, the line and paragraph separators, are
   escaped too. They are not control characters, but they break a line where
-  the layout does not expect it. kb and `cross-tool-plugins` already escape
-  them; rpt does not, and this is one of the three places where this page goes
-  further than rpt.
+  the layout does not expect it. knowledgebase and `cross-tool-plugins` already escape
+  them; report does not, and this is one of the three places where this page goes
+  further than report.
 - **T9.4** **On one line,** newline, carriage return and tab become a single
   space, and `CRLF` counts once. **In a block,** newline and tab stay, and
   `CRLF` becomes a newline.

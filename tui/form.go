@@ -238,7 +238,7 @@ func (f *Form) Paste(text string) {
 }
 
 // Env returns the values as environment variables; an empty optional value is
-// still set, as rpt-tui does.
+// still set, as report-tui does.
 func (f *Form) Env() []KeyValue {
 	out := make([]KeyValue, len(f.Fields))
 	for i := range f.Fields {
