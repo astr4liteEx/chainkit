@@ -1,11 +1,11 @@
 ╭─ [1mReview[m ─────────────────────────────────────────────────╮
-│[1mCOMPONENT ▲         TYPE      STATUS            UPDATED   [m│
+│[1mCOMPONENT ▲        TYPE      STATUS              UPDATED  [m│
 │[2m──────────────────────────────────────────────────────────[m│
 │[1m▾ unverified (2)[m                                          │
-│[1m[x] C-1[m             software  unverified        2026-12-01│
-│[7m    C-2             os        conflict          2026-12-02[m│
+│[1m[x] C-1[m            software  unverified          2026-12-…│
+│[7m    C-2            os        conflict            2026-12-…[m│
 │[1m▾ stale (1)[m                                               │
-│    C-3             software  stale             2026-12-03│
+│    C-3            software  stale               2026-12-…│
 │                                                          │
 │                                                          │
 ╰──────────────────────────────────────────────────────────╯

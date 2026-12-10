@@ -15,6 +15,7 @@ type Column struct {
 	Width      int
 	Min        int
 	Priority   int
+	DropBelow  int
 	AlignRight bool
 }
 
@@ -94,15 +95,6 @@ func (t *Table) Rows() []TableRow { return append([]TableRow(nil), t.rows...) }
 func (t *Table) SetRows(rows []TableRow) {
 	id := t.currentID()
 	t.rows = append([]TableRow(nil), rows...)
-	present := map[string]bool{}
-	for _, row := range t.rows {
-		present[row.ID] = true
-	}
-	for selected := range t.sel {
-		if !present[selected] {
-			delete(t.sel, selected)
-		}
-	}
 	for group := range t.folded {
 		found := false
 		for _, row := range t.rows {
@@ -323,15 +315,34 @@ func (t *Table) ClearSelection() {
 	t.anchor = -1
 }
 
-// SelectionCount is the number of selected rows still present in the table.
-func (t *Table) SelectionCount() int {
-	n := 0
+// SelectionCount is the number of selected IDs, including ones a filter has
+// hidden from the current rows.
+func (t *Table) SelectionCount() int { return len(t.sel) }
+
+// HiddenSelectionCount is how many selected IDs are not in the current rows.
+func (t *Table) HiddenSelectionCount() int {
+	present := map[string]bool{}
 	for _, row := range t.rows {
-		if t.sel[row.ID] {
+		present[row.ID] = true
+	}
+	n := 0
+	for id := range t.sel {
+		if !present[id] {
 			n++
 		}
 	}
 	return n
+}
+
+// PruneSelection drops selected IDs the caller says no longer exist. A
+// filter must not call this: a hidden selection stays until the record is
+// really gone or the person clears it.
+func (t *Table) PruneSelection(valid map[string]bool) {
+	for id := range t.sel {
+		if !valid[id] {
+			delete(t.sel, id)
+		}
+	}
 }
 
 // IsSelected reports whether a row is selected.
@@ -599,7 +610,13 @@ func align(text string, width int, right bool) string {
 func (t *Table) columnLayout(inner int) ([]int, []int) {
 	var keep []columnChoice
 	for i, col := range t.columns {
+		if col.DropBelow > 0 && inner < col.DropBelow {
+			continue
+		}
 		keep = append(keep, columnChoice{i, col})
+	}
+	if len(keep) == 0 {
+		return []int{inner}, []int{0}
 	}
 	for {
 		widths, total := minimumWidths(keep)
@@ -652,21 +669,35 @@ func expandWidths(cols []columnChoice, widths []int, inner int) ([]int, []int) {
 		used += w
 	}
 	extra := inner - used
-	for extra > 0 {
-		grew := false
+	weight := 0
+	for i, c := range cols {
+		weight += max(c.col.Width-widths[i], 0)
+	}
+	if extra > 0 && weight > 0 {
+		total := extra
+		added := 0
 		for i, c := range cols {
-			if c.col.Width > widths[i] {
-				widths[i]++
-				extra--
-				grew = true
-				if extra == 0 {
-					break
+			share := total * max(c.col.Width-widths[i], 0) / weight
+			widths[i] += share
+			added += share
+		}
+		for left := extra - added; left > 0; {
+			grew := false
+			for i, c := range cols {
+				if widths[i] < c.col.Width {
+					widths[i]++
+					left--
+					grew = true
+					if left == 0 {
+						break
+					}
 				}
 			}
+			if !grew {
+				break
+			}
 		}
-		if !grew {
-			break
-		}
+		extra = 0
 	}
 	if extra > 0 && len(widths) > 0 {
 		widths[0] += extra

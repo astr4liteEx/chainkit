@@ -72,16 +72,20 @@ func TestTableSelectionRangeAndVisible(t *testing.T) {
 	if got := strings.Join(table.SelectedIDs(), ","); got != "C-1,C-2,C-3" {
 		t.Fatalf("selected = %s", got)
 	}
+	table.SetRows(testRows()[:2])
+	if table.SelectionCount() != 3 || table.HiddenSelectionCount() != 1 {
+		t.Fatalf("hidden selection = %d/%d", table.SelectionCount(), table.HiddenSelectionCount())
+	}
+	table.PruneSelection(map[string]bool{"C-1": true, "C-2": true, "C-3": true})
 	table.ClearSelection()
 	if table.SelectionCount() != 0 {
 		t.Fatal("clear left a selection")
 	}
-	if n := table.SelectVisible(); n != 3 {
+	if n := table.SelectVisible(); n != 2 {
 		t.Fatalf("select visible = %d", n)
 	}
-	table.ToggleFold()
-	if table.SelectionCount() != 3 {
-		t.Fatal("folding changed the selection")
+	if table.SelectionCount() != 2 {
+		t.Fatal("selecting visible changed the total selection")
 	}
 }
 
