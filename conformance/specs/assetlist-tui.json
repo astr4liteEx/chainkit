@@ -1,0 +1,4 @@
+{
+  "interface": "extension",
+  "version_args": ["--version"]
+}

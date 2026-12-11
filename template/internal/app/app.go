@@ -13,7 +13,7 @@ import (
 
 // Version is replaced by release.sh from the tag; a development build says
 // dev (style.md S13.2).
-const Version = "dev"
+var Version = "dev"
 
 // NewTool describes the tool once. cli generates --describe, help --json,
 // version, completion and extension dispatch from this tree (style.md

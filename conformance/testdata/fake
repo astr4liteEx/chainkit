@@ -41,6 +41,7 @@ DESCRIPTIONS = {
     "": {
         "summary": "A fake tool, for the conformance runner's own tests",
         "usage": "fake <command>",
+        "version": "0.0.0-fake",
     },
     "filter": {
         "summary": "Mark fake items and pass everything else through",
@@ -110,6 +111,8 @@ def description(command):
         value["emits"] = [1]
     if broken("describe-summary"):
         value["summary"] = ""
+    if broken("describe-version") and command == "":
+        value["version"] = "9.9.9"
     return value
 
 

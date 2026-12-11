@@ -1,0 +1,24 @@
+{
+  "describe": [
+    "import",
+    "component get",
+    "list",
+    "summary"
+  ],
+  "streams": [
+    {
+      "name": "import",
+      "role": "sink",
+      "args": [
+        "import",
+        "--scan",
+        "fixture",
+        "--seen",
+        "2026-02-11"
+      ],
+      "stdin": "assetlist-scan.jsonl",
+      "large": "assetlist-host.jsonl",
+      "fixture": "assetlist-fixture"
+    }
+  ]
+}

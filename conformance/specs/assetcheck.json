@@ -1,0 +1,12 @@
+{
+  "describe": ["check"],
+  "streams": [
+    {
+      "name": "check",
+      "role": "filter",
+      "args": ["check", "--at", "2026-01-01"],
+      "stdin": "assetcheck-components.jsonl",
+      "large": "assetcheck-component.jsonl"
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+{"kind":"component","schema_version":1,"id":"C-001","type":"software","asset_id":"A-001","identity":{"product":"nginx","version":"1.24.0"},"cpe":"cpe:/a:nginx:nginx"}
+{"kind":"observation","schema_version":1,"id":"O-001","scanner":"nessus","check_id":"100001","title":"A claim","target":{"host":"web01.example.test"},"component_id":"C-001"}
