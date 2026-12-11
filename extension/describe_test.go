@@ -2,11 +2,13 @@ package extension
 
 import (
 	"bytes"
+	"errors"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/astr4liteEx/chainkit/record"
 )
 
 func TestDescribe(t *testing.T) {
@@ -55,11 +57,69 @@ func TestDescribeTimesOut(t *testing.T) {
 
 func TestLimitedOutput(t *testing.T) {
 	var out limitedOutput
-	input := bytes.Repeat([]byte("x"), record.MaxLine+3)
+	input := bytes.Repeat([]byte("x"), maxDescribe+3)
 	if n, err := out.Write(input); err != nil || n != len(input) {
 		t.Fatalf("Write = %d, %v", n, err)
 	}
-	if !out.overflow || out.buf.Len() != record.MaxLine+2 {
+	if !out.overflow || out.buf.Len() != maxDescribe+2 {
 		t.Fatalf("not bounded: overflow %v, length %d", out.overflow, out.buf.Len())
+	}
+}
+
+func TestDescribeRejectsHugeAnswer(t *testing.T) {
+	dir := t.TempDir()
+	// Fill the description past the bound without a single huge shell argument.
+	body := "printf '{\"summary\":\"x\",\"x-big\":\"'\n" +
+		"head -c " + strconv.Itoa(maxDescribe) + " /dev/zero | tr '\\0' x\n" +
+		"printf '\"}'\n"
+	p := filepath.Join(dir, "scan-huge")
+	if err := os.WriteFile(p, []byte("#!/bin/sh\n"+body), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a := (Describer{Timeout: 2 * time.Second}).Describe([]Extension{{"huge", p}})["huge"]
+	if a.Err == nil || !strings.Contains(a.Err.Error(), "bounded") {
+		t.Fatalf("huge answer = %+v", a)
+	}
+}
+
+func TestDescribeCaches(t *testing.T) {
+	dir := t.TempDir()
+	count := filepath.Join(dir, "count")
+	p := script(t, dir, "scan-tag", `echo x >> `+count+`; echo '{"summary":"tag"}'`)
+	cache := filepath.Join(dir, "cache", "describe.json")
+	d := Describer{Env: os.Environ(), CacheFile: cache}
+	ps := []Extension{{"tag", p}}
+	for range 2 {
+		a := d.Describe(ps)["tag"]
+		if a.Err != nil || a.Description.Summary != "tag" {
+			t.Fatalf("answer %+v", a)
+		}
+	}
+	if b, _ := os.ReadFile(count); string(b) != "x\n" {
+		t.Errorf("asked %q times", b)
+	}
+	// A changed extension is asked again.
+	later := time.Now().Add(time.Hour)
+	os.Chtimes(p, later, later)
+	d.Describe(ps)
+	if b, _ := os.ReadFile(count); string(b) != "x\nx\n" {
+		t.Errorf("asked %q times", b)
+	}
+}
+
+// A descendant that outlives the extension must not survive the deadline or
+// write after it: the host kills the private process group.
+func TestDescribeKillsDescendants(t *testing.T) {
+	dir := t.TempDir()
+	marker := filepath.Join(dir, "marker")
+	p := script(t, dir, "scan-tree", `(sleep 1; echo late > `+marker+`) &
+sleep 5`)
+	a := (Describer{Timeout: 100 * time.Millisecond}).Describe([]Extension{{"tree", p}})["tree"]
+	if a.Err == nil || !strings.Contains(a.Err.Error(), "timed out") {
+		t.Fatalf("answer %+v", a)
+	}
+	time.Sleep(1200 * time.Millisecond)
+	if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("descendant survived the group kill: %v", err)
 	}
 }

@@ -9,17 +9,8 @@ import (
 )
 
 // Panel is a place keys can be scoped to. An application names its own
-// panels; these are report-tui's, kept so both interfaces use the same names.
+// panels; the shared package defines no application's names.
 type Panel string
-
-const (
-	PanelFindings Panel = "findings"
-	PanelPages    Panel = "pages"
-	PanelProblems Panel = "problems"
-	PanelRuns     Panel = "runs"
-	PanelScope    Panel = "scope"
-	PanelEvidence Panel = "evidence"
-)
 
 // Key is one key as the notation writes it: g, G, enter, ctrl-n. Text holds a
 // printable key exactly as typed, so case is preserved.
@@ -242,48 +233,21 @@ func (s Scope) Label() string {
 // Action is the name keys: and the palette use.
 type Action string
 
-// The shared action names, also used by report-tui.
+// The shared action names. An application adds its own names of this type.
 const (
-	ActionPalette        Action = "palette"
-	ActionQuit           Action = "quit"
-	ActionHelp           Action = "help"
-	ActionFocusNext      Action = "focus_next"
-	ActionFocusPrev      Action = "focus_prev"
-	ActionViewFindings   Action = "view_findings"
-	ActionViewPages      Action = "view_pages"
-	ActionViewScope      Action = "view_scope"
-	ActionViewEvidence   Action = "view_evidence"
-	ActionValidate       Action = "validate"
-	ActionDown           Action = "down"
-	ActionUp             Action = "up"
-	ActionTop            Action = "top"
-	ActionBottom         Action = "bottom"
-	ActionOpen           Action = "open"
-	ActionBack           Action = "back"
-	ActionEdit           Action = "edit"
-	ActionCopy           Action = "copy"
-	ActionCopyRef        Action = "copy_ref"
-	ActionRerun          Action = "rerun"
-	ActionKillOrDelete   Action = "kill_or_delete"
-	ActionTakeover       Action = "takeover"
-	ActionNewFinding     Action = "new-finding"
-	ActionSetSeverity    Action = "set-severity"
-	ActionRemoveFinding  Action = "remove-finding"
-	ActionNewPage        Action = "new-page"
-	ActionRemovePage     Action = "remove-page"
-	ActionAddScope       Action = "add-scope"
-	ActionRemoveScope    Action = "remove-scope"
-	ActionAddEvidence    Action = "add-evidence"
-	ActionCheck          Action = "check"
-	ActionPruneEvidence  Action = "prune-evidence"
-	ActionLeaveRun       Action = "leave_run"
-	ActionToggleTakeover Action = "toggle_takeover"
-	ActionTheme          Action = "theme"
-	ActionReloadConfig   Action = "reload-config"
-	ActionClearHistory   Action = "clear-history"
-	ActionExport         Action = "export-transcript"
-	ActionFixKeys        Action = "fix-keys"
-	ActionPluginSettings Action = "plugin-settings"
+	ActionPalette   Action = "palette"
+	ActionQuit      Action = "quit"
+	ActionHelp      Action = "help"
+	ActionFocusNext Action = "focus_next"
+	ActionFocusPrev Action = "focus_prev"
+	ActionDown      Action = "down"
+	ActionUp        Action = "up"
+	ActionTop       Action = "top"
+	ActionBottom    Action = "bottom"
+	ActionOpen      Action = "open"
+	ActionBack      Action = "back"
+	ActionCopy      Action = "copy"
+	ActionCopyRef   Action = "copy_ref"
 )
 
 // Definition is one named action: its defaults and where they work.
@@ -293,64 +257,32 @@ type Definition struct {
 	Scope    Scope
 	Defaults []string
 	Works    bool
+	// OneByte requires each key to be one terminal byte. An application uses
+	// it for an action whose key is handed to a terminal, not for the palette.
+	OneByte bool
 }
 
 // Catalog is a set of actions in the order help lists them.
 type Catalog []Definition
 
-// CommonCatalog holds the actions both TUIs use. An application adds its own
-// actions to this list.
+// CommonCatalog holds the generic actions a TUI starts from. An application
+// adds its own actions to this list.
 func CommonCatalog() Catalog {
 	return Catalog{
-		{ActionPalette, "Open the command palette", GlobalScope(), []string{"/", "ctrl-p"}, true},
-		{ActionQuit, "Quit", GlobalScope(), []string{"q", "ctrl-c"}, true},
-		{ActionHelp, "List the keys", GlobalScope(), []string{"?"}, true},
-		{ActionFocusNext, "Focus the next panel", GlobalScope(), []string{"tab"}, true},
-		{ActionFocusPrev, "Focus the previous panel", GlobalScope(), []string{"shift-tab"}, true},
-		{ActionDown, "Move down", ListScope(), []string{"j", "down"}, true},
-		{ActionUp, "Move up", ListScope(), []string{"k", "up"}, true},
-		{ActionTop, "Go to the top", ListScope(), []string{"g"}, true},
-		{ActionBottom, "Go to the bottom", ListScope(), []string{"G"}, true},
-		{ActionOpen, "Expand the item, or give a run the keys", ListScope(), []string{"enter"}, true},
-		{ActionBack, "Leave the expanded item, or Runs", ListScope(), []string{"esc"}, true},
-		{ActionCopy, "Copy the selected item's text", ListScope(), []string{"y"}, true},
-		{ActionCopyRef, "Copy the selected item's ID or path", ListScope(), []string{"Y"}, true},
+		{ActionPalette, "Open the command palette", GlobalScope(), []string{"/", "ctrl-p"}, true, false},
+		{ActionQuit, "Quit", GlobalScope(), []string{"q", "ctrl-c"}, true, false},
+		{ActionHelp, "List the keys", GlobalScope(), []string{"?"}, true, false},
+		{ActionFocusNext, "Focus the next panel", GlobalScope(), []string{"tab"}, true, false},
+		{ActionFocusPrev, "Focus the previous panel", GlobalScope(), []string{"shift-tab"}, true, false},
+		{ActionDown, "Move down", ListScope(), []string{"j", "down"}, true, false},
+		{ActionUp, "Move up", ListScope(), []string{"k", "up"}, true, false},
+		{ActionTop, "Go to the top", ListScope(), []string{"g"}, true, false},
+		{ActionBottom, "Go to the bottom", ListScope(), []string{"G"}, true, false},
+		{ActionOpen, "Expand the item", ListScope(), []string{"enter"}, true, false},
+		{ActionBack, "Leave the expanded item", ListScope(), []string{"esc"}, true, false},
+		{ActionCopy, "Copy the selected item's text", ListScope(), []string{"y"}, true, false},
+		{ActionCopyRef, "Copy the selected item's ID or path", ListScope(), []string{"Y"}, true, false},
 	}
-}
-
-// RptTUICatalog holds report-tui's actions and default keys, for the Go rewrite.
-// It includes CommonCatalog and adds the report views and built-in chains.
-func RptTUICatalog() Catalog {
-	c := CommonCatalog()
-	return append(c,
-		Definition{ActionViewFindings, "Show the Findings view", GlobalScope(), []string{"1"}, true},
-		Definition{ActionViewPages, "Show the Pages view", GlobalScope(), []string{"2"}, true},
-		Definition{ActionViewScope, "Show the Scope view", GlobalScope(), []string{"3"}, true},
-		Definition{ActionViewEvidence, "Show the Evidence view", GlobalScope(), []string{"4"}, true},
-		Definition{ActionValidate, "Run report validate", GlobalScope(), []string{"v"}, true},
-		Definition{ActionEdit, "Run edit on the selected item", PanelsScope(PanelFindings, PanelPages, PanelProblems, PanelScope, PanelEvidence), []string{"e"}, true},
-		Definition{ActionRerun, "Run the selected run again", PanelsScope(PanelRuns), []string{"r"}, true},
-		Definition{ActionKillOrDelete, "Kill a live run, or delete a finished one", PanelsScope(PanelRuns), []string{"x"}, true},
-		Definition{ActionTakeover, "Take over the selected run", PanelsScope(PanelRuns), []string{"f"}, true},
-		Definition{ActionNewFinding, "Run new-finding: add a finding", PanelsScope(PanelFindings), []string{"n"}, true},
-		Definition{ActionSetSeverity, "Run set-severity on the selected finding", PanelsScope(PanelFindings), []string{"s"}, true},
-		Definition{ActionRemoveFinding, "Run remove-finding on the selected finding", PanelsScope(PanelFindings), []string{"d"}, true},
-		Definition{ActionNewPage, "Run new-page: add a page", PanelsScope(PanelPages), []string{"n"}, true},
-		Definition{ActionRemovePage, "Run remove-page on the selected page", PanelsScope(PanelPages), []string{"d"}, true},
-		Definition{ActionAddScope, "Run add-scope: add a scope row", PanelsScope(PanelScope), []string{"n"}, true},
-		Definition{ActionRemoveScope, "Run remove-scope on the selected row", PanelsScope(PanelScope), []string{"d"}, true},
-		Definition{ActionAddEvidence, "Run add-evidence for the selected file's finding or page", PanelsScope(PanelEvidence), []string{"a"}, true},
-		Definition{ActionCheck, "Run the checker plugins over the report", PanelsScope(PanelFindings, PanelProblems), []string{"c"}, true},
-		Definition{ActionPruneEvidence, "Run prune-evidence: delete orphan files", PanelsScope(PanelEvidence), []string{"P"}, true},
-		Definition{ActionLeaveRun, "Give the keys back to the TUI", RunScope(), []string{"ctrl-g"}, true},
-		Definition{ActionToggleTakeover, "Switch between pane and takeover", RunScope(), []string{"ctrl-t"}, true},
-		Definition{ActionTheme, "Switch the theme", GlobalScope(), nil, true},
-		Definition{ActionReloadConfig, "Read the config again", GlobalScope(), nil, true},
-		Definition{ActionClearHistory, "Empty this run history", GlobalScope(), nil, true},
-		Definition{ActionExport, "Save the selected run's transcript", GlobalScope(), nil, true},
-		Definition{ActionFixKeys, "Fix key clashes in the config", GlobalScope(), nil, true},
-		Definition{ActionPluginSettings, "Edit a plugin's settings", GlobalScope(), nil, true},
-	)
 }
 
 // Setting rebinds one action. An empty Keys unbinds it.
@@ -460,7 +392,7 @@ type Bindings struct {
 }
 
 // NewBindings builds the defaults, applies settings, then hotkeys, finding
-// clashes exactly as report-tui does. Defaults never clash.
+// clashes. Defaults never clash.
 func NewBindings(catalog Catalog, settings []Setting, hotkeys []Hotkey) *Bindings {
 	b := &Bindings{catalog: catalog, keys: map[Action][]Key{}, changed: map[Action]bool{}}
 	for _, d := range catalog {
@@ -492,7 +424,7 @@ func NewBindings(catalog Catalog, settings []Setting, hotkeys []Hotkey) *Binding
 				bad = true
 				break
 			}
-			if d.Action == ActionToggleTakeover {
+			if d.OneByte {
 				if _, ok := k.Byte(); !ok {
 					b.Troubles = append(b.Troubles, Trouble{Kind: TroubleNotOneByte, Action: s.Action, Key: k})
 					bad = true

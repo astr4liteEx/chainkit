@@ -80,7 +80,7 @@ func TestKeyByte(t *testing.T) {
 }
 
 func TestDefaultBindings(t *testing.T) {
-	b := NewBindings(RptTUICatalog(), nil, nil)
+	b := NewBindings(testCatalog(), nil, nil)
 	if len(b.Troubles) != 0 {
 		t.Fatalf("defaults have troubles: %v", b.Troubles)
 	}
@@ -89,15 +89,15 @@ func TestDefaultBindings(t *testing.T) {
 		panel   Panel
 		want    Action
 	}{
-		{"j", PanelFindings, ActionDown},
-		{"down", PanelRuns, ActionDown},
-		{"G", PanelPages, ActionBottom},
-		{"?", PanelEvidence, ActionHelp},
-		{"/", PanelRuns, ActionPalette},
-		{"ctrl-p", PanelScope, ActionPalette},
-		{"e", PanelPages, ActionEdit},
-		{"c", PanelFindings, ActionCheck},
-		{"P", PanelEvidence, ActionPruneEvidence},
+		{"j", panelLeft, ActionDown},
+		{"down", panelRight, ActionDown},
+		{"G", panelThird, ActionBottom},
+		{"?", panelFifth, ActionHelp},
+		{"/", panelRight, ActionPalette},
+		{"ctrl-p", panelFourth, ActionPalette},
+		{"e", panelThird, actionEdit},
+		{"c", panelLeft, actionCheck},
+		{"P", panelFifth, actionPrune},
 	}
 	for _, tt := range cases {
 		k, _ := ParseKey(tt.written)
@@ -106,19 +106,19 @@ func TestDefaultBindings(t *testing.T) {
 			t.Errorf("%s in %s = %q, %v; want %q", tt.written, tt.panel, got, ok, tt.want)
 		}
 	}
-	if _, ok := b.Action(mustKey(t, "e"), PanelRuns); ok {
+	if _, ok := b.Action(mustKey(t, "e"), panelRight); ok {
 		t.Error("edit answered in Runs")
 	}
-	if _, ok := b.Action(mustKey(t, "n"), PanelFindings); !ok {
+	if _, ok := b.Action(mustKey(t, "n"), panelLeft); !ok {
 		t.Error("n does nothing in Findings")
 	}
-	if _, ok := b.Action(mustKey(t, "n"), PanelPages); !ok {
+	if _, ok := b.Action(mustKey(t, "n"), panelThird); !ok {
 		t.Error("n does nothing in Pages")
 	}
-	if _, ok := b.Action(mustKey(t, "ctrl-g"), PanelFindings); ok {
+	if _, ok := b.Action(mustKey(t, "ctrl-g"), panelLeft); ok {
 		t.Error("a run key answered outside a run")
 	}
-	if got, ok := b.RunAction(mustKey(t, "ctrl-g")); !ok || got != ActionLeaveRun {
+	if got, ok := b.RunAction(mustKey(t, "ctrl-g")); !ok || got != actionLeaveRun {
 		t.Errorf("run action = %q, %v", got, ok)
 	}
 	if got := b.Written(ActionDown); got != "j, down" {
@@ -140,13 +140,13 @@ func TestRebinding(t *testing.T) {
 		{ActionDown, []string{"n"}},
 		{ActionQuit, nil},
 	}, nil)
-	if got, ok := b.Action(mustKey(t, "n"), PanelFindings); !ok || got != ActionDown {
+	if got, ok := b.Action(mustKey(t, "n"), panelLeft); !ok || got != ActionDown {
 		t.Errorf("new down key = %q, %v", got, ok)
 	}
-	if _, ok := b.Action(mustKey(t, "j"), PanelFindings); ok {
+	if _, ok := b.Action(mustKey(t, "j"), panelLeft); ok {
 		t.Error("old down key still works")
 	}
-	if _, ok := b.Action(mustKey(t, "q"), PanelFindings); ok {
+	if _, ok := b.Action(mustKey(t, "q"), panelLeft); ok {
 		t.Error("unbound quit still works")
 	}
 	if !b.Changed(ActionDown) || b.Changed(ActionUp) {
@@ -158,10 +158,10 @@ func TestRebinding(t *testing.T) {
 }
 
 func TestBindingTroubles(t *testing.T) {
-	b := NewBindings(RptTUICatalog(), []Setting{
+	b := NewBindings(testCatalog(), []Setting{
 		{Action("nope"), []string{"x"}},
 		{ActionUp, []string{"ctrl-"}},
-		{ActionToggleTakeover, []string{"up"}},
+		{actionTakeover, []string{"up"}},
 	}, nil)
 	if len(b.Troubles) != 3 {
 		t.Fatalf("got %d troubles: %v", len(b.Troubles), b.Troubles)
@@ -169,10 +169,10 @@ func TestBindingTroubles(t *testing.T) {
 	if b.Troubles[0].Kind != TroubleUnknownAction || b.Troubles[1].Kind != TroubleBadKey || b.Troubles[2].Kind != TroubleNotOneByte {
 		t.Errorf("wrong trouble kinds: %+v", b.Troubles)
 	}
-	if _, ok := b.Action(mustKey(t, "k"), PanelFindings); !ok {
+	if _, ok := b.Action(mustKey(t, "k"), panelLeft); !ok {
 		t.Error("bad rebind lost the default")
 	}
-	if got := b.Written(ActionToggleTakeover); got != "ctrl-t" {
+	if got := b.Written(actionTakeover); got != "ctrl-t" {
 		t.Errorf("bad takeover key = %q", got)
 	}
 	for _, trouble := range b.Troubles {
@@ -199,25 +199,25 @@ func TestActionClashes(t *testing.T) {
 	if len(b.Troubles) != 0 {
 		t.Fatalf("swap troubles: %v", b.Troubles)
 	}
-	if got, _ := b.Action(mustKey(t, "k"), PanelFindings); got != ActionDown {
+	if got, _ := b.Action(mustKey(t, "k"), panelLeft); got != ActionDown {
 		t.Errorf("swap: k = %q", got)
 	}
-	if got, _ := b.Action(mustKey(t, "j"), PanelFindings); got != ActionUp {
+	if got, _ := b.Action(mustKey(t, "j"), panelLeft); got != ActionUp {
 		t.Errorf("swap: j = %q", got)
 	}
 	// Panel keys clash only within a panel they share.
-	b = NewBindings(RptTUICatalog(), []Setting{{ActionNewPage, []string{"e"}}}, nil)
+	b = NewBindings(testCatalog(), []Setting{{actionNewPage, []string{"e"}}}, nil)
 	if len(b.Troubles) != 1 {
 		t.Errorf("page/edit clash not reported: %v", b.Troubles)
 	}
-	b = NewBindings(RptTUICatalog(), []Setting{{ActionNewPage, []string{"f"}}}, nil)
+	b = NewBindings(testCatalog(), []Setting{{actionNewPage, []string{"f"}}}, nil)
 	if len(b.Troubles) != 0 {
 		t.Errorf("pages/runs keys clashed: %v", b.Troubles)
 	}
 }
 
 func TestChainHotkeys(t *testing.T) {
-	b := NewBindings(RptTUICatalog(), nil, []Hotkey{
+	b := NewBindings(testCatalog(), nil, []Hotkey{
 		{"jump", "ctrl-j"},
 		{"taken", "j"},
 		{"first", "ctrl-o"},
@@ -250,18 +250,18 @@ func TestChainHotkeys(t *testing.T) {
 		t.Errorf("freed key not available: %q, %v", got, ok)
 	}
 	// A user command with the action's name may take its key.
-	b = NewBindings(RptTUICatalog(), nil, []Hotkey{{"edit", "e"}})
+	b = NewBindings(testCatalog(), nil, []Hotkey{{"edit", "e"}})
 	if got, ok := b.Hotkey(mustKey(t, "e")); !ok || got != "edit" {
 		t.Errorf("edit replacement lost e: %q, %v", got, ok)
 	}
 }
 
 func TestToggleBytes(t *testing.T) {
-	b := NewBindings(RptTUICatalog(), nil, nil)
-	if got := b.Keys(ActionToggleTakeover); len(got) != 1 || got[0].String() != "ctrl-t" {
+	b := NewBindings(testCatalog(), nil, nil)
+	if got := b.Keys(actionTakeover); len(got) != 1 || got[0].String() != "ctrl-t" {
 		t.Fatalf("takeover keys: %v", got)
 	}
-	if b, ok := b.Keys(ActionToggleTakeover)[0].Byte(); !ok || b != 0x14 {
+	if b, ok := b.Keys(actionTakeover)[0].Byte(); !ok || b != 0x14 {
 		t.Errorf("takeover byte = %d, %v", b, ok)
 	}
 	if !strings.Contains(NewBindings(CommonCatalog(), nil, nil).Written(ActionPalette), "ctrl-p") {

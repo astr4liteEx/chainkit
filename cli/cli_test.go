@@ -431,12 +431,12 @@ func TestIncompatibleAndShadowedExtensions(t *testing.T) {
 	dir := t.TempDir()
 	write(t, dir, "fake-new", `[ "$1" = --describe ] && { printf '%s\n' '{"summary":"New","requires":{"schema_versions":{"item":{"min":2}}}}'; exit 0; }
 printf 'new ran\n'`)
-	if code, stdout, stderr := runProcess(t, dir, "new"); code != 0 || stdout != "new ran\n" || stderr != "" {
+	if code, stdout, stderr := runProcess(t, dir, "new"); code != 0 || stdout != "new ran\n" || !strings.Contains(stderr, extension.Trust) {
 		t.Errorf("compatible extension = %d, %q, %q", code, stdout, stderr)
 	}
 	write(t, dir, "fake-old", `[ "$1" = --describe ] && { printf '%s\n' '{"summary":"Old","requires":{"schema_versions":{"missing":{"min":1}}}}'; exit 0; }
 printf 'ran\n'`)
-	if code, stdout, stderr := runProcess(t, dir, "old"); code != 0 || stdout != "ran\n" || !strings.Contains(stderr, "warning: old may not work") {
+	if code, stdout, stderr := runProcess(t, dir, "old"); code != 0 || stdout != "ran\n" || !strings.Contains(stderr, "warning: old may not work") || !strings.Contains(stderr, extension.Trust) {
 		t.Errorf("incompatible extension = %d, %q, %q", code, stdout, stderr)
 	}
 	marker := filepath.Join(dir, "ran")

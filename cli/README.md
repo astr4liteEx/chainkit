@@ -34,8 +34,19 @@ name.
 
 Extensions are discovered and described on each tree build. Their
 `--describe` answers and requirements are bounded and checked by the
-`extension` package; `<TOOL>_BIN` is set for extension callbacks.
+`extension` package; `<TOOL>_BIN` is set for extension callbacks. Discovery,
+describe, cache and compatibility are that one package, so report is a thin
+adapter and every tree behaves the same.
+
+Extensions are trusted code: they run with the user's permissions. The root
+help and an extension's help show `extension.Trust`, and running one prints
+the same warning once. No sandbox is claimed; built-ins are the only code the
+tool has checked.
 
 One `Tool` runs one process at a time: its command entries are wrapped once
 and remember the current run. Build the commands afresh for a new process,
 as command-line tools do.
+
+`cli` imports `term`, so a tool built on it links the terminal stack. The
+measured weight and the S29 no-split decision are in
+[`../term/README.md`](../term/README.md#composition-s29).

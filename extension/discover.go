@@ -13,6 +13,10 @@ import (
 // Extension is an executable named <tool>-<name>.
 type Extension struct{ Name, Path string }
 
+// Trust is the one trust statement every host shows beside extensions,
+// plugins and chain packs. It is a warning, not a sandbox.
+const Trust = "Extensions, plugins and chain packs are trusted code: they run with your permissions. No sandbox is claimed; install and run only code you trust."
+
 var nameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
 // ValidName reports whether a tool or extension name is safe for lookup.
@@ -21,7 +25,9 @@ func ValidName(name string) bool { return nameRE.MatchString(name) }
 var ErrNotFound = errors.New("no such extension")
 
 // Discover finds executable extensions, sorted by name. The first executable
-// of a name in PATH order wins. Empty and relative entries are ignored.
+// of a name in PATH order wins. A .exe suffix names the same extension as the
+// bare file, as it did in the report host. Empty and relative entries are
+// ignored.
 func Discover(tool, pathList string) ([]Extension, error) {
 	if !ValidName(tool) {
 		return nil, fmt.Errorf("invalid tool name %q", tool)
@@ -34,7 +40,7 @@ func Discover(tool, pathList string) ([]Extension, error) {
 			continue
 		}
 		for _, entry := range entries {
-			name, ok := strings.CutPrefix(entry.Name(), tool+"-")
+			name, ok := strings.CutPrefix(strings.TrimSuffix(entry.Name(), ".exe"), tool+"-")
 			if !ok || !ValidName(name) || seen[name] {
 				continue
 			}
@@ -55,9 +61,11 @@ func Lookup(tool, pathList, name string) (Extension, error) {
 		return Extension{}, ErrNotFound
 	}
 	for _, dir := range dirs(pathList) {
-		path := filepath.Join(dir, tool+"-"+name)
-		if executable(path) {
-			return Extension{Name: name, Path: path}, nil
+		for _, file := range []string{tool + "-" + name, tool + "-" + name + ".exe"} {
+			path := filepath.Join(dir, file)
+			if executable(path) {
+				return Extension{Name: name, Path: path}, nil
+			}
 		}
 	}
 	return Extension{}, ErrNotFound

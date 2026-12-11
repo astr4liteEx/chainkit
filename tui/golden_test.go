@@ -28,13 +28,13 @@ func TestGoldenViews(t *testing.T) {
 
 	p := &Palette{
 		Entries: []Entry{
-			{Kind: ChainKind, Name: "validate", Summary: "Check everything", Key: "v"},
-			{Kind: RptKind, Name: "finding set", Summary: "Set a finding", Fold: "finding"},
-			{Kind: RptKind, Name: "finding add", Summary: "Add a finding", Fold: "finding"},
+			{Kind: kindCommands, Name: "validate", Summary: "Check everything", Key: "v"},
+			{Kind: kindItems, Name: "item set", Summary: "Set an item", Fold: "item"},
+			{Kind: kindItems, Name: "item add", Summary: "Add an item", Fold: "item"},
 			{Kind: TUIActionKind, Name: "theme", Summary: "Switch the theme"},
 		},
-		Kinds:  DefaultKinds(),
-		Prefix: "report",
+		Kinds:  testKinds(),
+		Prefix: "tool",
 	}
 	golden(t, "palette-50.golden", p.View(theme, 50, 20))
 }

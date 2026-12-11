@@ -7,22 +7,16 @@ import (
 	"github.com/astr4liteEx/chainkit/term"
 )
 
-// Kind groups palette entries. An application can define its own; the four
-// report-tui kinds are here with their tags and group headings.
+// Kind groups palette entries. An application defines its own kinds; Loading
+// marks the kind whose group shows the palette's loading row.
 type Kind struct {
-	Tag   string
-	Group string
+	Tag     string
+	Group   string
+	Loading bool
 }
 
-var (
-	ChainKind     = Kind{Tag: "chain", Group: "chains"}
-	PluginKind    = Kind{Tag: "plugin", Group: "plugins"}
-	RptKind       = Kind{Tag: "report", Group: "report"}
-	TUIActionKind = Kind{Tag: "tui", Group: "TUI actions"}
-)
-
-// DefaultKinds is report-tui's group order.
-func DefaultKinds() []Kind { return []Kind{ChainKind, PluginKind, RptKind, TUIActionKind} }
+// TUIActionKind is the generic kind for an application's own actions.
+var TUIActionKind = Kind{Tag: "tui", Group: "TUI actions"}
 
 // Entry is one command in the palette.
 type Entry struct {
@@ -34,8 +28,8 @@ type Entry struct {
 	Disabled string
 	Args     string
 	Builtin  bool
-	// Fold names a group of entries shown as one row, such as report's
-	// "finding set" and "finding add" under "finding". Empty means no fold.
+	// Fold names a group of entries shown as one row, such as a noun's
+	// several actions. Empty means no fold.
 	Fold string
 }
 
@@ -89,10 +83,10 @@ func (r Row) Index() (int, bool) {
 func (r Row) Selectable() bool { return r.Kind == RowEntry || r.Kind == RowFold || r.Kind == RowMember }
 
 // Order builds the palette's rows. With an empty query it shows recents, then
-// each kind in order; an report command with several actions is one fold row,
-// with its actions under it when its name is in open. A typed query shows the
-// matching entries, unfolded, ranked by name, letters in order, summary and
-// kind. Ties go to the most recent, then to kind order and input order.
+// each kind in order; a command with several actions is one fold row, with its
+// actions under it when its name is in open. A typed query shows the matching
+// entries, unfolded, ranked by name, letters in order, summary and kind. Ties
+// go to the most recent, then to kind order and input order.
 func Order(entries []Entry, query string, recent []string, loading bool, open []string, kinds []Kind) []Row {
 	if kinds == nil {
 		kinds = kindsIn(entries)
@@ -225,7 +219,7 @@ func grouped(entries []Entry, recent []string, loading bool, open []string, kind
 			}
 			members = append(members, Row{Kind: RowEntry, Entry: i})
 		}
-		loadingHere := loading && kind == PluginKind
+		loadingHere := loading && kind.Loading
 		if len(members) == 0 && !loadingHere {
 			continue
 		}
@@ -282,8 +276,7 @@ type ArgLine struct {
 	Hint   string
 }
 
-// NewArgLine starts an empty line. Prefix is the program name, "report" for
-// report-tui and "assetlist" for the asset list TUI.
+// NewArgLine starts an empty line. Prefix is the program name.
 func NewArgLine(entry Entry, prefix string) *ArgLine {
 	usage := strings.TrimSpace(entry.Args)
 	rest := usage
@@ -315,7 +308,7 @@ type Palette struct {
 	Prefix  string
 	Err     string
 	// RecentInGroups lists a recent entry in its group as well as under
-	// "recent" while the query is empty, as report-tui's palette always has.
+	// "recent" while the query is empty.
 	RecentInGroups bool
 }
 

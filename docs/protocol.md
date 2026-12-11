@@ -227,6 +227,12 @@ other effect. Every command answers too, for example
   produced kinds and need not be enumerated.
 - **P5.6 — Command source.** A `command` record uses `source: "extension"`
   for an extension, not `plugin`; built-ins use `source: "builtin"`.
+- **P5.7 — Trusted code.** An extension, plugin, backend or chain pack is
+  trusted code: the host runs it with the user's own permissions and does not
+  sandbox it. A host states this beside its extension list and before it runs
+  one, and an installer warns before installing chain packs. Listing or
+  describing an extension runs its `--describe` code too. Incompatibility is
+  a warning, not a security boundary.
 
 The description is also the answer expected from an `report-<name>` extension,
 so a tool can be put on `PATH` as such an extension and shown in `report help`.

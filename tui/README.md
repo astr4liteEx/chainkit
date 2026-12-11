@@ -28,12 +28,12 @@ replace github.com/astr4liteEx/chainkit/tui => ../chainkit/tui
 | --- | --- |
 | `theme.go` | `Theme`, `Colour`, 11 tokens, `Profile`, built-ins `charm`/`terminal`/`light`, severity names/globs/scale, selected and badge styles |
 | `theme_file.go` | `ThemeSpec`, `ParseThemeSpec`, `LoadThemeFile`, `ThemeNames`; a bad part falls back and is reported, never fatal |
-| `keys.go` | `Key` notation, `KeyFrom(tea.KeyPressMsg)`, actions/scopes, report-tui's default catalog, `NewBindings` with rebinding and clash resolution |
+| `keys.go` | `Key` notation, `KeyFrom(tea.KeyPressMsg)`, the generic action names, scopes, `CommonCatalog`, `NewBindings` with rebinding and clash resolution |
 | `list.go` | `List` cursor, selection that survives `SetItems`, scrolling, `Row`, panel `View`, `CountLine` |
 | `table.go` | `Table`/`Column`/`TableRow`: full-width columns, sort marker, grouped and foldable rows, caller-managed tree indentation by `TableRow.Depth`, selection and range APIs, pinned first column, responsive dropping by `Column.Priority`, empty/loading look |
 | `inspector.go` | `InspectorPlacementFor`/`InspectorWidth`/`InspectorHeight` and `InspectorFrame`: the on-demand right dock, bottom split or full-screen frame |
 | `form.go` | text/file/choice/flag/scope fields, defaults, required fields, paste, `Env`, `Label`, `View` |
-| `palette.go` | `Entry`/`Kind`, recents, ranking, folds, `Row`, `ArgLine`, `Palette` state and `View`, `PaletteSpacingRows` |
+| `palette.go` | `Entry`/`Kind` (including a kind that shows the loading row), recents, ranking, folds, `Row`, `ArgLine`, `Palette` state and `View`, `PaletteSpacingRows` |
 | `copy.go` | OSC 52, the 1 MiB limit, `CopyTarget` and problem/file/line helpers |
 | `styled.go` | ANSI-aware cutting and measuring for already-styled text |
 
@@ -62,14 +62,15 @@ window keeps the highlight in view without opening on a blank row. A palette
 shorter than `PaletteSpacingRows` (12 rows, the query line included) drops the
 blank rows before it gives up a command row; the headings stay. Set
 `RecentInGroups` to keep a recent entry in its group as well as under
-"recent", as report-tui does; by default it moves out of its group. A caller
-that maps a mouse row to an entry must skip the blank rows and headings as
-`View` draws them; report-tui and assetlist-tui do not hit-test the palette.
+"recent"; by default it moves out of its group. A caller that maps a mouse row
+to an entry must skip the blank rows and headings as `View` draws them; the
+shared package does not hit-test the palette.
 
-Panel names are strings, so an application names its own views. The
-`tui.Panel*` constants and `RptTUICatalog()` are report-tui's names and keys, kept
-for the Go rewrite. Inventory views use `CommonCatalog()` and add their own
-actions.
+Panel names are strings, so an application names its own views. The shared
+module defines no application's panels, action catalog or palette kinds: a
+consumer starts from `CommonCatalog()`, adds its own `Action` values, and
+defines its own `Panel` and `Kind` values. `TUIActionKind` is the generic kind
+for an application's own actions.
 
 ## Testing
 

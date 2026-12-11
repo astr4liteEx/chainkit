@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/astr4liteEx/chainkit/extension"
 	"github.com/astr4liteEx/chainkit/record"
 	"github.com/astr4liteEx/chainkit/term"
 )
@@ -108,7 +109,7 @@ func (tr *Tree) extensionHelp(root *cobra.Command, out io.Writer, r record.Comma
 	if r.Path != "" {
 		about = append(about, "extension: "+term.CleanLine(r.Path))
 	}
-	long += "\n\n" + strings.Join(about, "\n")
+	long += "\n\n" + strings.Join(about, "\n") + "\n\n" + extension.Trust
 	use := term.CleanLine(r.Usage)
 	if use == "" {
 		use = tr.Tool.Name + " " + r.Name + " [args]"

@@ -66,6 +66,7 @@ type Tree struct {
 	extRecords []record.Command
 	answers    map[string]extension.Answer
 	incompat   map[string]bool
+	warned     map[string]bool
 	env        []string
 	path       string
 }
@@ -81,7 +82,7 @@ func (t *Tool) NewTree() (*Tree, error) {
 	if strings.TrimSpace(t.Summary) == "" {
 		return nil, fmt.Errorf("tool %s has no summary", t.Name)
 	}
-	tr := &Tree{Tool: t, answers: map[string]extension.Answer{}, incompat: map[string]bool{}}
+	tr := &Tree{Tool: t, answers: map[string]extension.Answer{}, incompat: map[string]bool{}, warned: map[string]bool{}}
 	root := &cobra.Command{
 		Use:           t.Name,
 		Short:         t.Summary,
@@ -112,6 +113,9 @@ func (t *Tool) NewTree() (*Tree, error) {
 
 	if err := tr.discoverExtensions(); err != nil {
 		return nil, err
+	}
+	if len(tr.extRecords) > 0 {
+		root.Long = strings.TrimSpace(root.Long + "\n\n" + extension.Trust)
 	}
 	return tr, nil
 }

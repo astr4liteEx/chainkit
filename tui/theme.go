@@ -18,7 +18,7 @@ import (
 )
 
 // Profile is what the terminal can show. It is decided once in the program
-// from NO_COLOR, TERM and COLORTERM, as report-tui does.
+// from NO_COLOR, TERM and COLORTERM.
 type Profile uint8
 
 const (

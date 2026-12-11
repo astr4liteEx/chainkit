@@ -37,6 +37,7 @@ func TestDiscoverAndLookup(t *testing.T) {
 	script(t, second, "scan-zip", "")
 	script(t, second, "scan-Bad", "")
 	script(t, second, "other-ignored", "")
+	exe := script(t, second, "scan-exe.exe", "")
 	if err := os.WriteFile(filepath.Join(first, "scan-zip"), []byte("not executable"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +52,7 @@ func TestDiscoverAndLookup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []Extension{{"link", filepath.Join(first, "scan-link")}, {"tag", firstTag}, {"zip", filepath.Join(second, "scan-zip")}}; !slices.Equal(got, want) {
+	if want := []Extension{{"exe", exe}, {"link", filepath.Join(first, "scan-link")}, {"tag", firstTag}, {"zip", filepath.Join(second, "scan-zip")}}; !slices.Equal(got, want) {
 		t.Fatalf("Discover() = %v, want %v", got, want)
 	}
 	if ext, err := Lookup("scan", path, "tag"); err != nil || ext.Path != firstTag {
@@ -59,6 +60,9 @@ func TestDiscoverAndLookup(t *testing.T) {
 	}
 	if ext, err := Lookup("scan", path, "zip"); err != nil || ext.Path != filepath.Join(second, "scan-zip") {
 		t.Errorf("Lookup(zip) = %v, %v", ext, err)
+	}
+	if ext, err := Lookup("scan", path, "exe"); err != nil || ext.Path != exe {
+		t.Errorf("Lookup(exe) = %v, %v", ext, err)
 	}
 	if _, err := Lookup("scan", path, "../tag"); !errors.Is(err, ErrNotFound) {
 		t.Errorf("path traversal: %v", err)
