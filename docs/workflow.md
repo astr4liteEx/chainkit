@@ -2,7 +2,7 @@
 
 This is the phase 8 workflow: one project, from an agreed scope and a scan to a
 validated report whose tables refresh without touching hand-written text. It
-runs the same commands as [the chain test](../chains/test_inventory_to_report.py),
+runs the same commands as [the chain test](../chains/test_assetlist_to_report.py),
 which is the executable specification for this page.
 
 The record rules are in [protocol.md](protocol.md); the command, output and
@@ -28,7 +28,7 @@ repository. The test uses invented fixtures and temporary folders instead.
 | Stage | Command | Reads | Writes |
 | --- | --- | --- | --- |
 | Seed the report | `report new`, `report config set`, scope file | agreed scope | `report/` |
-| Seed knowledgebase | server seed and `knowledgebase sync` | built-in definitions | four table entries |
+| Create KB entries | `knowledgebase entry add`, `knowledgebase import` | built-in types and keys | four `report-finding` entries |
 | Make the assetlist | `assetlist init` | nothing | `assetlist.jsonl` |
 | Scan to assets | `scanparse assets` | `.nessus` or nmap XML | `host`, `component`, `service` |
 | Import the scan | `assetlist import --scan` | those records | scan, sightings and assets |
@@ -81,35 +81,34 @@ checked-in definitions are:
 
 - [`seed/keys.yaml`](../../knowledgebase/seed/keys.yaml) defines `finding`;
 - [`seed/types/report-finding.yaml`](../../knowledgebase/seed/types/report-finding.yaml)
-  defines the `finding` key and the `table` emit;
-- [`seed/demo.jsonl`](../../knowledgebase/seed/demo.jsonl) holds one entry
-  for each of `software`, `operating-system`, `network-device` and
-  `hardware`.
+  defines the `finding` key and the `table` emit.
 
-A new server gets the built-ins, and `knowledgebase-server seed --demo` adds the sample
-entries. Sync the client before matching, or use `--offline` after a sync.
-An existing server keeps its saved type; an admin must add the `finding` key
-and `table` emit there, as [knowledgebase's pipeline
-guide](../../knowledgebase/docs/pipeline.md) describes. The chain test does
-not use a running server: it serves these checked-in files from a fake KB on
-the loopback interface.
+The first write seeds those built-in definitions. The four `report-finding`
+entries are project data: add each one for `software`, `operating-system`,
+`network-device` and `hardware` with `knowledgebase entry add`, then apply the
+staged change, or import export records with `knowledgebase import`. An
+existing database keeps its saved type; update its `finding` key and `table`
+emit, as [knowledgebase's pipeline
+guide](../../knowledgebase/docs/pipeline.md) describes. The chain test imports
+hand-written fixture entries with `knowledgebase import` into a temporary data
+directory; it needs no running service.
 
 Make the empty inventory:
 
 ```sh
-inventory --file assetlist.jsonl init
+assetlist --file assetlist.jsonl init
 ```
 
 `assetlist init` creates a private file. Every later command in this guide
 names the same file. `--file` is the inventory's only location flag; the
 `assetlist` docs are in
-[`assetlist/README.md`](../../inventory/README.md).
+[`assetlist/README.md`](../../assetlist/README.md).
 
 ## 3. Scan to assets, then import
 
 ```sh
 scanparse assets scan.nessus |
-  inventory --file assetlist.jsonl import --scan scan.nessus
+  assetlist --file assetlist.jsonl import --scan scan.nessus
 ```
 
 `scanparse assets` is a source. It reads a Nessus or nmap scan and emits one
@@ -122,7 +121,7 @@ stores components and services, and appends the scan's sightings. Its output
 includes one `assetlist-scan` record and the records it created or filled.
 An upstream warning passes through; an upstream error leaves the file
 untouched and exits 1. The matching and append-only rules are in
-[`assetlist/docs/import.md`](../../inventory/docs/import.md).
+[`assetlist/docs/import.md`](../../assetlist/docs/import.md).
 
 The chain imports assets only. Its assertions cover rows, identity and
 tables, not the wording of a verdict. When scanner claims matter, import the
@@ -130,7 +129,7 @@ observations in the same scan:
 
 ```sh
 { scanparse assets scan.nessus; scanparse results scan.nessus; } |
-  inventory --file assetlist.jsonl import --scan scan.nessus
+  assetlist --file assetlist.jsonl import --scan scan.nessus
 ```
 
 That is the shape in the import guide. If you import the streams separately,
@@ -164,9 +163,9 @@ The first check reads the inventory's components, judges each one and imports
 the verdicts:
 
 ```sh
-inventory --file assetlist.jsonl component get |
+assetlist --file assetlist.jsonl component get |
   assetcheck check --at 2026-12-09T12:00:00Z |
-  inventory --file assetlist.jsonl import
+  assetlist --file assetlist.jsonl import
 ```
 
 `assetlist component get` emits the stored components with their computed
@@ -192,9 +191,9 @@ A scan import leaves every component `unverified`. A person confirms the exact
 identity with a note:
 
 ```sh
-inventory --file assetlist.jsonl component get --todo
-inventory --file assetlist.jsonl component verify C-001 C-002 --note "checked the vendor page"
-inventory --file assetlist.jsonl component reject C-009 --note "removed; stale registry entry"
+assetlist --file assetlist.jsonl component get --todo
+assetlist --file assetlist.jsonl component verify C-001 C-002 --note "checked the vendor page"
+assetlist --file assetlist.jsonl component reject C-009 --note "removed; stale registry entry"
 ```
 
 `component verify` records the date, the note and the identity that was
@@ -211,23 +210,23 @@ an unverified component. The test verifies all 17 fixture components with one
 command:
 
 ```sh
-ids=$(inventory --file assetlist.jsonl component get | jq -r '.id')
-inventory --file assetlist.jsonl component verify $ids --note "checked the invented device page"
+ids=$(assetlist --file assetlist.jsonl component get | jq -r '.id')
+assetlist --file assetlist.jsonl component verify $ids --note "checked the invented device page"
 ```
 
 The verification rules are in the stored-model ADR,
-[`assetlist/docs/adr/0001-stored-model.md`](../../inventory/docs/adr/0001-stored-model.md),
+[`assetlist/docs/adr/0001-stored-model.md`](../../assetlist/docs/adr/0001-stored-model.md),
 and the user-facing summary is in
-[`assetlist/docs/summary.md`](../../inventory/docs/summary.md).
+[`assetlist/docs/summary.md`](../../assetlist/docs/summary.md).
 
 ### Check again
 
 Run the same pipeline a second time, after verification:
 
 ```sh
-inventory --file assetlist.jsonl component get |
+assetlist --file assetlist.jsonl component get |
   assetcheck check --at 2026-12-09T12:00:00Z |
-  inventory --file assetlist.jsonl import
+  assetlist --file assetlist.jsonl import
 ```
 
 The test expects three things. The assessments are byte-identical to the first
@@ -240,7 +239,7 @@ change; `--at` fixes the clock, not the source data.
 ## 5. Turn verified components into summary rows
 
 ```sh
-inventory --file assetlist.jsonl summary
+assetlist --file assetlist.jsonl summary
 ```
 
 `assetlist summary` is a source and works offline. It prints one
@@ -268,7 +267,7 @@ Rows sort by finding, product, version and ID. The six report columns are
 also keeps `outdated`, `action`, `latest`, `stale`, `assessment_status`,
 `verified`, `verification`, `provenance` and `conflicts`. The full shape and
 the exact flags are in
-[`assetlist/docs/summary.md`](../../inventory/docs/summary.md).
+[`assetlist/docs/summary.md`](../../assetlist/docs/summary.md).
 
 By default only verified components are reported. Unverified ones are left
 out with one warning; `--include-unverified` previews them. A verified row
@@ -280,7 +279,7 @@ unless `--include-not-seen` is given. Rejected components are never printed.
 ## 6. Match the four table findings
 
 ```sh
-inventory --file assetlist.jsonl summary |
+assetlist --file assetlist.jsonl summary |
   knowledgebase match --type report-finding --emit table --require-all --quiet
 ```
 
@@ -319,7 +318,7 @@ kind can fill these columns without changing the table.
 ## 7. Add the findings to the report and validate
 
 ```sh
-inventory --file assetlist.jsonl summary |
+assetlist --file assetlist.jsonl summary |
   knowledgebase match --type report-finding --emit table --require-all --quiet |
   report scope match --report report |
   report finding add --report report
@@ -366,7 +365,7 @@ Then it emits the fresh table, selects the section for one finding, and sets
 only that section:
 
 ```sh
-inventory --file assetlist.jsonl summary |
+assetlist --file assetlist.jsonl summary |
   knowledgebase match --type report-finding --emit table --require-all --quiet |
   jq -r 'select(.title == "Outdated or unsupported software") |
     .sections["Outdated and unsupported"]' > table.md
@@ -440,9 +439,9 @@ using the seed file, then clients sync. See
 
 ## 10. Run the workflow offline
 
-The chain test is the reference run. It uses hand-written fixtures, a fake KB
-on the loopback interface and temporary home, cache, inventory and report
-folders. It never uses a real scan, service, credential, inventory or report.
+The chain test is the reference run. It uses hand-written fixtures, a temporary
+local knowledgebase and temporary home, cache, inventory and report folders. It
+never uses a real scan, service, credential, inventory or report.
 
 From `chainkit/`, the full check builds the five binaries into `../bin` and
 runs both chains:
@@ -455,13 +454,13 @@ After that, the phase 8 chain alone runs in about two seconds:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s chains \
-  -p 'test_inventory_to_report.py' -v
+  -p 'test_assetlist_to_report.py' -v
 ```
 
-The test starts `FakeKB` in process and serves the checked-in key and type
-definitions and the four demo entries. It sets `KNOWLEDGEBASE_URL`, `KNOWLEDGEBASE_TOKEN` and a
-temporary `KNOWLEDGEBASE_CACHE`, puts `../bin` and scanparse's extensions on `PATH`, and
-sets `SCANPARSE_BIN`. The scan is
+The test seeds a temporary local knowledgebase with `knowledgebase import` and
+the four hand-written entries. It sets `HOME`, `XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`, `XDG_CACHE_HOME` and `TMPDIR` to temporary folders, puts
+`../bin` and scanparse's extensions on `PATH`, and sets `SCANPARSE_BIN`. The scan is
 [`scanparse/testdata/scans/assets.nessus`](../../scanparse/testdata/scans/assets.nessus);
 the scope is [the five-row fixture](../chains/testdata/assets-scope.csv). The
 invalid-summary case uses
@@ -481,9 +480,9 @@ page change together.
 - Command grammar, help and terminal behaviour: [style.md](style.md) and
   [design/terminal.md](design/terminal.md).
 - Shared terms: [glossary.md](glossary.md).
-- Inventory model: [`assetlist/docs/adr/0001-stored-model.md`](../../inventory/docs/adr/0001-stored-model.md);
-  import rules: [`assetlist/docs/import.md`](../../inventory/docs/import.md);
-  report rows: [`assetlist/docs/summary.md`](../../inventory/docs/summary.md).
+- Inventory model: [`assetlist/docs/adr/0001-stored-model.md`](../../assetlist/docs/adr/0001-stored-model.md);
+  import rules: [`assetlist/docs/import.md`](../../assetlist/docs/import.md);
+  report rows: [`assetlist/docs/summary.md`](../../assetlist/docs/summary.md).
 - Scanner output: [`scanparse/README.md`](../../scanparse/README.md).
 - Assessment and evidence: [`assetcheck/docs/commands.md`](../../assetcheck/docs/commands.md)
   and [`assetcheck/docs/evidence-sources.md`](../../assetcheck/docs/evidence-sources.md).
