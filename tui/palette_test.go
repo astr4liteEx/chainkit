@@ -7,10 +7,10 @@ import (
 
 func paletteEntries() []Entry {
 	return []Entry{
-		{Kind: ChainKind, Name: "validate", Summary: "Check the report", Key: "v"},
-		{Kind: RptKind, Name: "finding set", Summary: "Set a finding", Fold: "finding", Key: "s"},
-		{Kind: RptKind, Name: "finding add", Summary: "Add a finding", Fold: "finding", Args: "report finding add <file>"},
-		{Kind: RptKind, Name: "scope match", Summary: "Match scope"},
+		{Kind: kindCommands, Name: "validate", Summary: "Check everything", Key: "v"},
+		{Kind: kindItems, Name: "item set", Summary: "Set an item", Fold: "item", Key: "s"},
+		{Kind: kindItems, Name: "item add", Summary: "Add an item", Fold: "item", Args: "tool item add <file>"},
+		{Kind: kindItems, Name: "item match", Summary: "Match the item"},
 		{Kind: TUIActionKind, Name: "theme", Summary: "Switch the theme", Builtin: true},
 	}
 }
@@ -26,9 +26,9 @@ func headers(rows []Row) []string {
 }
 
 func TestPaletteOrderGrouped(t *testing.T) {
-	rows := Order(paletteEntries(), "", []string{"chain validate"}, false, nil, DefaultKinds())
+	rows := Order(paletteEntries(), "", []string{"command validate"}, false, nil, testKinds())
 	got := headers(rows)
-	want := []string{"recent", "report", "TUI actions"}
+	want := []string{"recent", "items", "TUI actions"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("headers = %v", got)
 	}
@@ -52,12 +52,12 @@ func TestPaletteOrderGrouped(t *testing.T) {
 
 func TestPaletteOrderRanking(t *testing.T) {
 	entries := []Entry{
-		{Kind: ChainKind, Name: "asset list", Summary: "List assets"},
-		{Kind: RptKind, Name: "asset show", Summary: "Show an asset"},
+		{Kind: kindCommands, Name: "asset list", Summary: "List assets"},
+		{Kind: kindItems, Name: "asset show", Summary: "Show an asset"},
 		{Kind: TUIActionKind, Name: "other", Summary: "contains asset in summary"},
-		{Kind: PluginKind, Name: "x", Summary: "x"},
+		{Kind: kindPlugins, Name: "x", Summary: "x"},
 	}
-	recent := []string{"report asset show", "chain asset list"}
+	recent := []string{"item asset show", "command asset list"}
 	rows := Order(entries, "asset", recent, false, nil, nil)
 	if len(rows) != 3 {
 		t.Fatalf("got %d rows: %+v", len(rows), rows)
@@ -66,8 +66,8 @@ func TestPaletteOrderRanking(t *testing.T) {
 		t.Errorf("ranking = %+v", rows)
 	}
 	// Letters in order match, but a substring match ranks higher.
-	rows = Order(paletteEntries(), "fset", nil, false, nil, nil)
-	if len(rows) != 1 || paletteEntries()[rows[0].Entry].Name != "finding set" {
+	rows = Order(paletteEntries(), "iset", nil, false, nil, nil)
+	if len(rows) != 1 || paletteEntries()[rows[0].Entry].Name != "item set" {
 		t.Errorf("fset = %+v", rows)
 	}
 	// Typing a kind tag lists that kind.
@@ -78,7 +78,7 @@ func TestPaletteOrderRanking(t *testing.T) {
 }
 
 func TestPaletteOpenFold(t *testing.T) {
-	rows := Order(paletteEntries(), "", nil, false, []string{"finding"}, DefaultKinds())
+	rows := Order(paletteEntries(), "", nil, false, []string{"item"}, testKinds())
 	var kinds []RowKind
 	for _, row := range rows {
 		if row.Kind == RowFold || row.Kind == RowMember {
@@ -91,50 +91,50 @@ func TestPaletteOpenFold(t *testing.T) {
 }
 
 func TestPaletteState(t *testing.T) {
-	p := &Palette{Entries: paletteEntries(), Kinds: DefaultKinds(), Prefix: "report"}
+	p := &Palette{Entries: paletteEntries(), Kinds: testKinds(), Prefix: "tool"}
 	p.Move(1)
 	e, ok := p.Selected()
-	if !ok || e.Name != "finding set" {
+	if !ok || e.Name != "item set" {
 		t.Fatalf("selected = %+v", e)
 	}
 	if !p.ToggleFold() {
 		t.Fatal("toggle did not open the fold")
 	}
-	if len(p.Open) != 1 || p.Open[0] != "finding" {
+	if len(p.Open) != 1 || p.Open[0] != "item" {
 		t.Errorf("open = %v", p.Open)
 	}
 	if !p.ToggleFold() || len(p.Open) != 0 {
 		t.Errorf("toggle did not close: %v", p.Open)
 	}
-	p.Type("fset")
-	if p.Query != "fset" || p.Sel != 0 {
+	p.Type("iset")
+	if p.Query != "iset" || p.Sel != 0 {
 		t.Errorf("query = %q, sel = %d", p.Query, p.Sel)
 	}
 	e, ok = p.Selected()
-	if !ok || e.Name != "finding set" {
+	if !ok || e.Name != "item set" {
 		t.Errorf("filtered = %+v", e)
 	}
 	p.Backspace()
-	if p.Query != "fse" {
+	if p.Query != "ise" {
 		t.Errorf("backspace = %q", p.Query)
 	}
 }
 
 func TestPaletteChooseArgumentLine(t *testing.T) {
 	entries := []Entry{
-		{Kind: RptKind, Name: "finding add", Args: "report finding add <file>"},
-		{Kind: RptKind, Name: "validate"},
+		{Kind: kindItems, Name: "item add", Args: "tool item add <file>"},
+		{Kind: kindItems, Name: "validate"},
 	}
-	p := &Palette{Entries: entries, Prefix: "report"}
+	p := &Palette{Entries: entries, Prefix: "tool"}
 	e, run := p.Choose()
-	if run || p.Args == nil || e.Name != "finding add" {
+	if run || p.Args == nil || e.Name != "item add" {
 		t.Fatalf("choose = %+v, %v, %+v", e, run, p.Args)
 	}
 	if p.Args.Hint != "<file>" {
 		t.Errorf("hint = %q", p.Args.Hint)
 	}
 	p.Args.Text = "scan.jsonl"
-	if got := p.Args.Command(); got != "report finding add scan.jsonl" {
+	if got := p.Args.Command(); got != "tool item add scan.jsonl" {
 		t.Errorf("command = %q", got)
 	}
 	p.Args = nil
@@ -153,11 +153,11 @@ func TestPaletteChooseArgumentLine(t *testing.T) {
 // spacedEntries has three groups, so two headings follow the first.
 func spacedEntries() []Entry {
 	return []Entry{
-		{Kind: ChainKind, Name: "validate", Summary: "Check the report"},
-		{Kind: ChainKind, Name: "jump", Summary: "Go somewhere"},
-		{Kind: RptKind, Name: "finding set", Summary: "Set a finding", Fold: "finding"},
-		{Kind: RptKind, Name: "finding add", Summary: "Add a finding", Fold: "finding"},
-		{Kind: RptKind, Name: "version", Summary: "Show the version"},
+		{Kind: kindCommands, Name: "validate", Summary: "Check everything"},
+		{Kind: kindCommands, Name: "jump", Summary: "Go somewhere"},
+		{Kind: kindItems, Name: "item set", Summary: "Set an item", Fold: "item"},
+		{Kind: kindItems, Name: "item add", Summary: "Add an item", Fold: "item"},
+		{Kind: kindItems, Name: "version", Summary: "Show the version"},
 		{Kind: TUIActionKind, Name: "theme", Summary: "Switch the theme"},
 		{Kind: TUIActionKind, Name: "help", Summary: "List the keys"},
 	}
@@ -216,7 +216,7 @@ func selectedName(t *testing.T, p *Palette) string {
 
 func isHeading(line string) bool {
 	switch strings.TrimSpace(line) {
-	case "recent", "chains", "plugins", "report", "TUI actions":
+	case "recent", "commands", "items", "plugins", "TUI actions":
 		return true
 	}
 	return false
@@ -225,18 +225,18 @@ func isHeading(line string) bool {
 // TestPaletteViewSeparatesHeadings is the regression test for group headings
 // that touched the query line and the previous group's last row.
 func TestPaletteViewSeparatesHeadings(t *testing.T) {
-	p := &Palette{Entries: spacedEntries(), Kinds: DefaultKinds(), Prefix: "report"}
+	p := &Palette{Entries: spacedEntries(), Kinds: testKinds(), Prefix: "tool"}
 	view := p.View(noColourTheme(t), 50, 20)
 	lines := plainLines(view)
 	want := []string{
 		"type to filter  /",
 		"",
-		"chains",
-		"  validate  Check the report",
+		"commands",
+		"  validate  Check everything",
 		"  jump  Go somewhere",
 		"",
-		"report",
-		"▸ finding  Set a finding",
+		"items",
+		"▸ item  Set an item",
 		"  version  Show the version",
 		"",
 		"TUI actions",
@@ -273,7 +273,7 @@ func TestPaletteViewSeparatesHeadings(t *testing.T) {
 // it only ever rests on an entry, and the entry drawn is the one that runs.
 func TestPaletteCursorSkipsBlankRowsAndHeadings(t *testing.T) {
 	theme := noColourTheme(t)
-	p := &Palette{Entries: spacedEntries(), Kinds: DefaultKinds(), Prefix: "report"}
+	p := &Palette{Entries: spacedEntries(), Kinds: testKinds(), Prefix: "tool"}
 	check := func(step string) {
 		t.Helper()
 		view := p.View(theme, 50, 0)
@@ -293,7 +293,7 @@ func TestPaletteCursorSkipsBlankRowsAndHeadings(t *testing.T) {
 			t.Fatalf("%s: highlight %q is not the selected entry %q", step, line, name)
 		}
 	}
-	names := []string{"validate", "jump", "finding", "version", "theme", "help"}
+	names := []string{"validate", "jump", "item set", "version", "theme", "help"}
 	for i := range names {
 		check("down " + names[i])
 		p.Move(1)
@@ -323,7 +323,7 @@ func TestPaletteCursorSkipsBlankRowsAndHeadings(t *testing.T) {
 // terminal: below PaletteSpacingRows the blank rows go, the headings stay.
 func TestPaletteShortHeightDropsSeparators(t *testing.T) {
 	theme := noColourTheme(t)
-	p := &Palette{Entries: spacedEntries(), Kinds: DefaultKinds(), Prefix: "report"}
+	p := &Palette{Entries: spacedEntries(), Kinds: testKinds(), Prefix: "tool"}
 	short := plainLines(p.View(theme, 50, PaletteSpacingRows-1))
 	// Ten lines: the query and every row of the three groups, which would
 	// not fit in eleven with their three blank rows.
@@ -335,11 +335,11 @@ func TestPaletteShortHeightDropsSeparators(t *testing.T) {
 			t.Fatalf("short view has a blank row at %d:\n%s", i, strings.Join(short, "\n"))
 		}
 	}
-	if short[1] != "chains" {
+	if short[1] != "commands" {
 		t.Fatalf("short view's first heading = %q", short[1])
 	}
 	tall := plainLines(p.View(theme, 50, PaletteSpacingRows))
-	if len(tall) != PaletteSpacingRows || tall[1] != "" || tall[2] != "chains" {
+	if len(tall) != PaletteSpacingRows || tall[1] != "" || tall[2] != "commands" {
 		t.Fatalf("view at the threshold is not spaced:\n%s", strings.Join(tall, "\n"))
 	}
 }
@@ -351,12 +351,12 @@ func TestPaletteScrollKeepsTheHighlightInView(t *testing.T) {
 	theme := noColourTheme(t)
 	var entries []Entry
 	for i := 0; i < 12; i++ {
-		entries = append(entries, Entry{Kind: ChainKind, Name: "chain-" + string(rune('a'+i))})
+		entries = append(entries, Entry{Kind: kindCommands, Name: "command-" + string(rune('a'+i))})
 	}
 	for i := 0; i < 12; i++ {
 		entries = append(entries, Entry{Kind: TUIActionKind, Name: "action-" + string(rune('a'+i))})
 	}
-	p := &Palette{Entries: entries, Kinds: DefaultKinds(), Prefix: "report"}
+	p := &Palette{Entries: entries, Kinds: testKinds(), Prefix: "tool"}
 	height := PaletteSpacingRows
 	for sel := 0; sel < len(entries); sel++ {
 		p.Sel = sel
@@ -386,7 +386,7 @@ func TestPaletteScrollKeepsTheHighlightInView(t *testing.T) {
 // still one blank row under the query, with nothing to separate after it.
 func TestPaletteFilteredViewKeepsTheQueryGap(t *testing.T) {
 	theme := noColourTheme(t)
-	p := &Palette{Entries: spacedEntries(), Kinds: DefaultKinds(), Prefix: "report"}
+	p := &Palette{Entries: spacedEntries(), Kinds: testKinds(), Prefix: "tool"}
 	p.Type("e")
 	lines := plainLines(p.View(theme, 50, 20))
 	if lines[0] != "> e" || lines[1] != "" || strings.TrimSpace(lines[2]) == "" {
@@ -408,7 +408,7 @@ func TestPaletteFilteredViewKeepsTheQueryGap(t *testing.T) {
 // Selected and Move agree on every row.
 func TestPaletteRecentInGroups(t *testing.T) {
 	theme := noColourTheme(t)
-	p := &Palette{Entries: spacedEntries(), Kinds: DefaultKinds(), Prefix: "report",
+	p := &Palette{Entries: spacedEntries(), Kinds: testKinds(), Prefix: "tool",
 		Recent: []string{"tui help"}, RecentInGroups: true}
 	rows := p.Rows()
 	count := 0
@@ -421,7 +421,7 @@ func TestPaletteRecentInGroups(t *testing.T) {
 		t.Fatalf("help is listed %d times, want under recent and in its group: %+v", count, rows)
 	}
 	lines := plainLines(p.View(theme, 50, 0))
-	if lines[2] != "recent" || !strings.Contains(lines[3], "help") || lines[4] != "" || lines[5] != "chains" {
+	if lines[2] != "recent" || !strings.Contains(lines[3], "help") || lines[4] != "" || lines[5] != "commands" {
 		t.Fatalf("recent group:\n%s", strings.Join(lines, "\n"))
 	}
 	for i := 0; i < 8; i++ {
@@ -451,9 +451,9 @@ func TestPaletteRecentInGroups(t *testing.T) {
 
 func TestPaletteView(t *testing.T) {
 	theme, _ := BuiltinTheme("terminal")
-	p := &Palette{Entries: paletteEntries(), Kinds: DefaultKinds(), Prefix: "report"}
+	p := &Palette{Entries: paletteEntries(), Kinds: testKinds(), Prefix: "tool"}
 	view := p.View(theme, 60, 20)
-	for _, want := range []string{"type to filter", "chains", "report", "validate", "finding"} {
+	for _, want := range []string{"type to filter", "commands", "items", "validate", "item"} {
 		if !strings.Contains(stripANSI(view), want) {
 			t.Errorf("view does not contain %q:\n%s", want, view)
 		}

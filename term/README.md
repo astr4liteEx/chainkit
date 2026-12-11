@@ -46,3 +46,27 @@ in `testdata/`: tables, a detail view, a reading view and diagnostics at widths
 100, 80, 60, 40 and unknown, each in plain and colour. PTY and environment
 tests cover the width decision, `NO_COLOR`, `TERM=dumb`, a pipe and a closed
 pipe.
+
+## Composition (S29)
+
+`term` is part of the root `chainkit` module, and `cli` imports it for safe
+text, widths, table mode and help drawing. Every tool built on `cli.Run`
+therefore links the terminal stack: lipgloss v2, `x/ansi` and `x/term`, with
+their indirect colour and width dependencies.
+
+The measured cost on Go 1.27.5 is:
+
+| Program | Import | Dependencies | Binary |
+| --- | --- | --- | --- |
+| minimal cobra command | cobra only | 89 | 3.8 MB |
+| shared command layer | `chainkit/cli` | 187 | 7.9 MB |
+| shared layer plus table output | `chainkit/cli`, `chainkit/term` | 187 | 7.9 MB |
+
+The table call adds little once `cli` is present; the jump is the terminal
+stack `cli` already carries. `chainkit/tui` remains the precedent for a
+separate module when an application wants Bubble Tea, but Q2 keeps one root
+module and no build tags, so this package does not split now. A future split
+would move text safety and terminal detection to a dependency-light package
+and keep drawing here; it needs its own measured proposal. No tool loses
+`--json`, `NO_COLOR` or `TERM=dumb` behaviour either way; the terminal tests
+cover those.

@@ -109,6 +109,11 @@ func (tr *Tree) dispatch(name string, args []string, stdin io.Reader, stdout, st
 			tr.Tool.Name, term.CleanLine(name), tr.Tool.Name, term.CleanLine(name), tr.Tool.Name)
 		return ExitUsage
 	}
+	if !tr.warned[name] {
+		tr.warned[name] = true
+		fmt.Fprintf(stderr, "%s: warning: %s is an extension on PATH; %s\n",
+			tr.Tool.Name, term.CleanLine(name), extension.Trust)
+	}
 	if tr.incompat[name] {
 		fmt.Fprintf(stderr, "%s: warning: %s may not work with this %s: it requires versions this %s does not advertise\n",
 			tr.Tool.Name, term.CleanLine(name), tr.Tool.Name, tr.Tool.Name)
