@@ -5,7 +5,8 @@ Shared infrastructure for the tools rebuild. The rules are in
 practical guide from scope to report is in
 [docs/workflow.md](docs/workflow.md), how the tools draw on a terminal is in
 [docs/design/terminal.md](docs/design/terminal.md) and in a browser in
-[docs/design/web.md](docs/design/web.md), the conformance runner is
+[docs/design/web.md](docs/design/web.md), the library release procedure is in
+[docs/release.md](docs/release.md), the conformance runner is
 in `conformance/`, and the first integration test exercises the
 Nessus-to-report chain using the sibling checkouts. The shared Go packages
 are `record` (records, problems, shared kinds, stream and emission), `extension`
