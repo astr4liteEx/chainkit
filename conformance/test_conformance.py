@@ -156,6 +156,23 @@ class MetadataTests(Fixture):
         self.assertTrue(any("timed out True" in item for item in results.failed))
         self.assertTrue(any("side effects" in item for item in results.failed))
 
+    def test_an_extension_interface_checks_identity_without_help(self):
+        results = conformance.Results()
+        descriptions = conformance.metadata(
+            self.box(), results, interface="extension",
+            version_args=["--version"])
+        self.assertEqual(results.failed, [])
+        self.assertEqual(descriptions, {})
+        self.assertIn("S2.16 (tool) --version matches --describe", results.passed)
+
+    def test_an_extension_version_mismatch_fails(self):
+        results = conformance.Results()
+        conformance.metadata(
+            self.box("describe-version"), results, interface="extension",
+            version_args=["--version"])
+        self.assert_rules(results, "S2.16")
+        self.assertTrue(any("--version matches" in item for item in results.failed))
+
     def test_describe_must_answer_within_two_seconds(self):
         results = conformance.Results()
         conformance.describe(self.box("describe-slow"), results, ["filter"])
@@ -417,6 +434,14 @@ class RunnerTests(Fixture):
         results.check("P1.1", "a case", True, "")
         self.assertEqual(results.report(output, verbose=True), 0)
         self.assertIn("ok      P1.1 a case", output.getvalue())
+
+    def test_allow_blocked_keeps_blocked_visible_but_exits_zero(self):
+        results = conformance.Results()
+        results.block("P3.3", "a case", "not checked")
+        self.assertEqual(results.report(io.StringIO()), 3)
+        output = io.StringIO()
+        self.assertEqual(results.report(output, allow_blocked=True), 0)
+        self.assertIn("BLOCKED P3.3 a case", output.getvalue())
 
     def test_a_missing_tool_or_a_bad_spec_is_a_usage_error(self):
         bad = [["no-such-tool-for-conformance"],

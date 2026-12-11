@@ -22,19 +22,32 @@ while the command-line tools stay free of Bubble Tea. Run its tests with
 `conformance/test_template.py` generates a copy, builds it and runs the
 conformance runner against it.
 
-Run the full check from this directory:
+Run the shared check from this directory:
 
 ```sh
 ../../refactor/box/run scripts/check.sh
 ```
 
-The check builds `scanparse`, `knowledgebase`, `report`, `assetlist` and `assetcheck` from
-their sibling repositories into `../bin`, then runs the tests in `chains/`.
-It needs Go 1.27, Python 3.9 or newer with `jsonschema` 4.25.1, and jq 1.7 or
-newer. The container provides these. It uses the checked-in scanner and KB
-fixtures, an ephemeral loopback fake KB, and temporary home, cache, inventory
-and report directories. No running service, credentials, real scan, existing
-inventory or existing report is needed.
+The shared check needs no sibling checkout: it runs shellcheck, the packaging
+tests, the conformance runner's own tests, the shared schema tests and the Go
+tests. Every consumer's own `scripts/check.sh` calls this runner directly;
+chainkit's check never calls a consumer's check.
+
+Run the integration/dev gate when the sibling checkouts are present:
+
+```sh
+../../refactor/box/run scripts/check-dev.sh
+```
+
+That gate runs the shared check, builds `scanparse`, `knowledgebase`, `report`,
+`assetlist` and `assetcheck` from their sibling repositories into `../bin`, and
+runs the tests in `chains/`; it is deliberately separate so a consumer that
+calls the conformance runner cannot recurse into the shared check. It needs Go
+1.27, Python 3.9 or newer with `jsonschema` 4.25.1, and jq 1.7 or newer. The
+container provides these. It uses the checked-in scanner and KB fixtures, an
+ephemeral loopback fake KB, and temporary home, cache, inventory and report
+directories. No running service, credentials, real scan, existing inventory or
+existing report is needed.
 
 The finding chain checks all 14 fixture results against nine matched findings,
 including repeated targets, the omitted zero port and unsupported protocol,
@@ -92,18 +105,38 @@ Python schema tests load every case, and the Go type tests load and re-emit
 each valid case from the same files. Each invalid case isolates one broken
 rule.
 
-`specs/` covers `report`, `scanparse`, `knowledgebase`, `prosecheck` and the two plugins that read
-records, `report-redact` and `report-render-md`. The last three need state a spec
-cannot create on its own, so they name it by absolute path in `env`: the
-pinned backends under `prosecheck/.cache/data` and `report-plugins/.cache/data`,
-which each repository's own `scripts/check.sh` downloads, and `../bin` on
-`PATH` for the plugins, which call back into `report`. Without them those cases
-report blocked. `specs/report-plugins-report.jsonl` is `report assemble --report
-report-plugins/testdata/report`, kept as a file because a spec's stdin is static;
-regenerate it if that fixture changes. What every tool fails today is recorded
-in `../handoff/conformance.md`.
+`specs/` covers `report`, `scanparse`, `knowledgebase`, `prosecheck`,
+`assetlist`, `assetcheck`, `report-tui`, `assetlist-tui`, `report-lint` and the
+two plugins that read records, `report-redact` and `report-render-md`. An
+`"interface": "extension"` spec checks `--describe` and, when it names
+`version_args`, that the printed version is the same identity; extension specs
+do not pretend to have `help --json` or `version --json` records. The
+record-reading plugin specs need state a spec cannot create on its own, so they
+name it by absolute path in `env`: the pinned backends under
+`prosecheck/.cache/data` and `report-plugins/.cache/data`, which each
+repository's own `scripts/check.sh` downloads, and `../bin` on `PATH` for the
+plugins, which call back into `report`. Without them those cases report blocked.
+`specs/report-plugins-report.jsonl` is `report assemble --report
+report-plugins/testdata/report`, kept as a file because a spec's stdin is
+static; regenerate it if that fixture changes. A consumer gate calls the runner
+with `--allow-blocked`: blocked cases stay visible in the count and list, but a
+deliberately uninstrumented command does not fail the gate. What every tool
+fails today is recorded in `../handoff/conformance.md`.
 
 ## Packaging
+
+### Checkout-only identity and shared release rule
+
+Every tool is checkout-only until a named external consumer needs a module:
+the sibling workspace or a clone is the only build environment. There is no
+published Go module, `go install`/`@latest` path, pkg.go.dev page, remote, tag
+or release in this step, and docs must not claim one. A checkout build reports
+a development identity (`dev`, or the documented interface version where a
+compatibility contract needs a number); a release archive is built only by
+`scripts/release.sh` from an exact `v*` tag, which stamps the version through
+`package_version_var` so the archive name, `version`/`--version` and
+`--describe` agree. `--snapshot` builds the same bytes without a tag or
+publication.
 
 `scripts/release.sh` and `scripts/install.sh` implement packaging for a
 checked-out tool. A tool supplies a trusted Bash file `.chainkit/package.sh`:
@@ -134,7 +167,12 @@ build Linux amd64 and arm64 archives without a tag, or omit `--snapshot` for
 a clean tree on an exact `v*` tag. The latter checks the tag but never
 publishes it. `--root DIR` chooses the tool; `--output DIR` chooses the output
 instead of `dist/`. Existing output files are never overwritten. The archives
-and `SHA256SUMS` are reproducible for the same commit and toolchain.
+and `SHA256SUMS` are reproducible for the same commit and toolchain. They are
+Linux-only, name both `amd64` and `arm64` files, refuse to replace an existing
+output, carry a non-executable `install.sh`, and an archive install goes to a
+temporary prefix without Go. Each tool's local packaging test builds a
+snapshot, checks the contents and checksum, installs it to a temporary prefix,
+and runs the installed binary's `--version` and `--describe`.
 
 `../chainkit/scripts/install.sh --root DIR --bin-dir DIR [binary ...]`
 builds the named binaries, or all of them if none are named. Omitting

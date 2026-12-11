@@ -14,6 +14,8 @@ fixture spec, whose paths are relative to the spec file:
     {
       "describe": ["scan import"],      commands help --json does not list
       "report_format": true,            this is report; it alone sets format
+      "interface": "extension",         an extension: --describe, no help --json
+      "version_args": ["--version"],    check this prints --describe's version
       "streams": [{                     one case per command reading records
         "name": "finding add",          the name used in the report
         "role": "sink",                 source, filter, converter, checker,
@@ -70,7 +72,7 @@ class Results:
     def block(self, rule, case, detail):
         self.blocked.append(f"{rule} {case}: {detail}")
 
-    def report(self, out, verbose=False):
+    def report(self, out, verbose=False, allow_blocked=False):
         if verbose:
             for item in self.passed:
                 print(f"ok      {item}", file=out)
@@ -83,7 +85,11 @@ class Results:
             f"{len(self.blocked)} blocked",
             file=out,
         )
-        return 1 if self.failed else 3 if self.blocked else 0
+        if self.failed:
+            return 1
+        if self.blocked and not allow_blocked:
+            return 3
+        return 0
 
 
 def snapshot(root):
@@ -302,8 +308,33 @@ def schema_check(results, rule, kind, records):
     results.check(rule, case, not errors, "; ".join(errors))
 
 
-def metadata(box, results, extra_commands=(), report_format=False):
-    describe(box, results, [])
+def extension_version(box, results, desc, version_args):
+    """Check an extension's identity: --describe names a version, and any
+    --version the spec names must print the same version."""
+    version = desc.get("version") if desc else None
+    results.check("P5.2", "(tool) --describe version",
+                  isinstance(version, str) and bool(version.strip()),
+                  "missing or empty version")
+    if not version_args:
+        return
+    execution = box.run(version_args, timeout=2)
+    results.check("S2.16", "(tool) --version exit",
+                  execution["code"] == 0 and not execution["timeout"],
+                  f"exit {execution['code']}, timed out {execution['timeout']}")
+    results.check("P5.1", "(tool) --version side effects",
+                  not execution["changed"], "changed sandbox files")
+    got = execution["stdout"].decode("utf-8", "replace").strip()
+    results.check("S2.16", "(tool) --version matches --describe",
+                  version in got.split(), f"printed {got!r}, --describe says {version!r}")
+
+
+def metadata(box, results, extra_commands=(), report_format=False,
+             interface="tool", version_args=()):
+    descriptions = {}
+    desc = describe(box, results, [])
+    if interface == "extension":
+        extension_version(box, results, desc, version_args)
+        return descriptions
     help_run = box.run(["help", "--json"])
     results.check("S2.15", "help --json exit", help_run["code"] == 0,
                   f"exit {help_run['code']}")
@@ -331,7 +362,6 @@ def metadata(box, results, extra_commands=(), report_format=False):
         vocabulary(results, listed, record)
     names = {tuple(record["name"].split()) for record in commands}
     names.update(tuple(command.split()) for command in extra_commands)
-    descriptions = {}
     for command in sorted(names):
         descriptions[" ".join(command)] = describe(box, results, list(command))
 
@@ -575,6 +605,13 @@ def load_spec(path):
     report_format = spec.get("report_format", False)
     if not isinstance(report_format, bool):
         raise ValueError("report_format must be a boolean")
+    interface = spec.get("interface", "tool")
+    if interface not in ("tool", "extension"):
+        raise ValueError("interface must be tool or extension")
+    version_args = spec.get("version_args", [])
+    if not (isinstance(version_args, list)
+            and all(isinstance(a, str) and a for a in version_args)):
+        raise ValueError("version_args must be an array of strings")
     for case in spec.get("streams", []) + spec.get("sources", []):
         if not isinstance(case.get("name"), str) or not case["name"]:
             raise ValueError("each case needs a name")
@@ -636,6 +673,8 @@ def load_spec(path):
 
 
 def fixtures(box, results, spec, descriptions):
+    if spec and spec.get("interface") == "extension":
+        return
     if spec is None:
         results.block("P3.3", "stream cases", "no fixture spec supplied (--spec)")
         results.block("P3.2", "truncated sources", "no fixture spec supplied (--spec)")
@@ -664,6 +703,8 @@ def main(argv=None):
     parser.add_argument("tool", help="executable to test")
     parser.add_argument("--verbose", action="store_true", help="also print passing checks")
     parser.add_argument("--spec", help="JSON file describing safe fixture runs")
+    parser.add_argument("--allow-blocked", action="store_true",
+                        help="exit 0 when no check failed but some were blocked")
     args = parser.parse_args(argv)
     tool = shutil.which(args.tool)
     if not tool:
@@ -677,9 +718,11 @@ def main(argv=None):
     descriptions = metadata(
         box, results, spec.get("describe", []) if spec else (),
         report_format=spec.get("report_format", False) if spec else False,
+        interface=spec.get("interface", "tool") if spec else "tool",
+        version_args=spec.get("version_args", []) if spec else (),
     )
     fixtures(box, results, spec, descriptions)
-    return results.report(sys.stdout, args.verbose)
+    return results.report(sys.stdout, args.verbose, args.allow_blocked)
 
 
 if __name__ == "__main__":

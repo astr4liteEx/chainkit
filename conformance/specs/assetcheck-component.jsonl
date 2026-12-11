@@ -1,0 +1,1 @@
+{"kind":"component","schema_version":1,"id":"C-001","type":"software","asset_id":"A-001","identity":{"product":"nginx","version":"1.24.0"},"cpe":"cpe:/a:nginx:nginx"}

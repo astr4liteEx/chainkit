@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Test shared code and conformance, then exercise the sibling pipelines.
+# Test shared code and the conformance runner. Sibling applications and the
+# chain integration belong to scripts/check-dev.sh, so a consumer's check can
+# run the shared runner without recursing here.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-tools=$(cd "$root/.." && pwd)
-mkdir -p "$tools/bin" "$tools/.tmp"
-export PATH="$tools/bin:$PATH"
+mkdir -p "$root/.tmp"
 
 echo "== shellcheck"
-shellcheck "$root/scripts/check.sh" "$root/scripts/release.sh" "$root/scripts/install.sh"
+shellcheck "$root/scripts/check.sh" "$root/scripts/check-dev.sh" \
+	"$root/scripts/release.sh" "$root/scripts/install.sh"
 
 echo "== packaging tests"
 PYTHONDONTWRITEBYTECODE=1 python3 "$root/scripts/test_release.py"
@@ -27,17 +28,4 @@ go test -race -count=1 ./...
 echo "== TUI tests"
 (cd "$root/tui" && go test -race -count=1 ./...)
 
-echo "== build report"
-(cd "$tools/report" && go build -o "$tools/bin/report" ./cmd/report)
-echo "== build knowledgebase"
-(cd "$tools/knowledgebase" && go build -o "$tools/bin/knowledgebase" ./cmd/knowledgebase)
-echo "== build scanparse"
-(cd "$tools/scanparse" && go build -o "$tools/bin/scanparse" ./cmd/scanparse)
-echo "== build assetlist"
-(cd "$tools/assetlist" && go build -o "$tools/bin/assetlist" ./cmd/assetlist)
-echo "== build assetcheck"
-(cd "$tools/assetcheck" && go build -o "$tools/bin/assetcheck" ./cmd/assetcheck)
-
-echo "== chain tests"
-cd "$root"
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s chains -v
+echo "shared checks passed; run scripts/check-dev.sh for the sibling pipelines"
