@@ -77,7 +77,10 @@ example:
 The map includes `version` and must agree with the version record's own
 version. Built-ins newly produce only the advertised version of each kind.
 The map advertises output, not which versions a tool can read or a promise to
-accept input. `format` is optional and reserved for report's report format.
+accept input. `format` is optional and reserved for report's report format:
+only report sets it, and every other tool omits it. Conformance checks this
+(`S2.16`, N1); a non-report tool that advertises a format has borrowed report
+vocabulary, and report that omits it cannot satisfy `requires.format`.
 
 An extension declares `requires.schema_versions` as a map from each host
 output kind it depends on to an inclusive range, for example
@@ -93,6 +96,20 @@ refuses any version it does not know. `requires.format` remains a separate
 report report-format range; a missing or invalid advertised format is
 incompatible when the range is required. The old tool-wide
 `requires.schema_version` is rejected, not interpreted as a per-kind range.
+
+### Identities and aliases
+
+A record kind name, a schema `$id` and a binary or module name is a
+compatibility promise once a consumer stores or resolves it. Keep the current
+historical identifiers: `assetcycle-assessment` with its `assetcycle/` schema
+namespace, scanparse's `nessus-*` schemas under `nessie/`, and report's schemas
+under `rpt/`. Do not rename them globally to match a project's current name.
+A rename or a new alias needs evidence from every consumer that resolves the
+name — stored records, an import switch, or a documented `$ref` — and a tested
+migration. Document a permanent historical name as the stable identifier, not
+as an accident. A compatibility alias may resolve beside the canonical name
+for one deprecation cycle when a consumer shows it used the old advertised
+name.
 
 ### Legacy report records
 

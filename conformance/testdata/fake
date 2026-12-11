@@ -343,6 +343,8 @@ def cmd_version(args):
         value.pop("schema_versions")
     if broken("version-missing-kind"):
         value["schema_versions"].pop(ITEM)
+    if broken("version-format"):
+        value["format"] = 2
     record(value)
     return 0
 

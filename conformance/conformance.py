@@ -13,6 +13,7 @@ fixture spec, whose paths are relative to the spec file:
 
     {
       "describe": ["scan import"],      commands help --json does not list
+      "report_format": true,            this is report; it alone sets format
       "streams": [{                     one case per command reading records
         "name": "finding add",          the name used in the report
         "role": "sink",                 source, filter, converter, checker,
@@ -301,7 +302,7 @@ def schema_check(results, rule, kind, records):
     results.check(rule, case, not errors, "; ".join(errors))
 
 
-def metadata(box, results, extra_commands=()):
+def metadata(box, results, extra_commands=(), report_format=False):
     describe(box, results, [])
     help_run = box.run(["help", "--json"])
     results.check("S2.15", "help --json exit", help_run["code"] == 0,
@@ -346,6 +347,17 @@ def metadata(box, results, extra_commands=()):
         results.check("S2.16", "version --json record", False, str(exc))
         records = []
     schema_check(results, "S2.16", "version", records)
+    if records:
+        # N1/S7: report's report format is report-only. A non-report version
+        # record that advertises one has borrowed report vocabulary, and a
+        # report record that omits it cannot be matched by a format requirement.
+        has_format = "format" in records[0]
+        if report_format:
+            results.check("S2.16", "version report format", has_format,
+                          "report must advertise its report format")
+        else:
+            results.check("S2.16", "version format only report", not has_format,
+                          "only report advertises format")
 
     if records and isinstance(records[0].get("schema_versions"), dict):
         advertised = records[0]["schema_versions"]
@@ -560,6 +572,9 @@ def load_spec(path):
     spec = json.loads(path.read_text())
     if not isinstance(spec, dict):
         raise ValueError("spec must be an object")
+    report_format = spec.get("report_format", False)
+    if not isinstance(report_format, bool):
+        raise ValueError("report_format must be a boolean")
     for case in spec.get("streams", []) + spec.get("sources", []):
         if not isinstance(case.get("name"), str) or not case["name"]:
             raise ValueError("each case needs a name")
@@ -659,7 +674,10 @@ def main(argv=None):
         parser.error(f"invalid fixture spec: {exc}")
     results = Results()
     box = Sandbox(str(Path(tool).resolve()))
-    descriptions = metadata(box, results, spec.get("describe", []) if spec else ())
+    descriptions = metadata(
+        box, results, spec.get("describe", []) if spec else (),
+        report_format=spec.get("report_format", False) if spec else False,
+    )
     fixtures(box, results, spec, descriptions)
     return results.report(sys.stdout, args.verbose)
 

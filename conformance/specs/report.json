@@ -1,6 +1,7 @@
 {
   "describe": ["finding add", "finding get", "scope add", "scope match",
                "validate", "table"],
+  "report_format": true,
   "streams": [
     {
       "name": "finding add",
