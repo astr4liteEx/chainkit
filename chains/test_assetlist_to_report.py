@@ -7,34 +7,30 @@ tables fresh without touching hand-written text.
 """
 
 import collections
-import http.server
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
-import threading
 import unittest
 
 try:
     from chains.test_nessus_to_report import (
         BIN,
-        KB,
         TOOLS,
-        FakeKB,
         records,
-        seeded_definitions,
+        report_finding_entry,
+        seed_entries,
         snapshot,
     )
 except ImportError:  # unittest discover -s chains puts chains/ on sys.path
     from test_nessus_to_report import (
         BIN,
-        KB,
         TOOLS,
-        FakeKB,
         records,
-        seeded_definitions,
+        report_finding_entry,
+        seed_entries,
         snapshot,
     )
 
@@ -54,17 +50,15 @@ FINDING_ORDER = ["network-device", "operating-system", "hardware", "software"]
 
 
 def finding_entries():
-    demo = [
-        json.loads(line)
-        for line in (KB / "seed/demo.jsonl").read_text().splitlines()
-    ]
     entries = {}
-    for entry in demo:
-        values = entry.get("keys", {}).get("finding")
-        if entry["type"] == "report-finding" and values:
-            entries[values[0]] = entry
-    if set(entries) != set(FINDING_ORDER):
-        raise ValueError("the seeded table entries no longer cover four findings")
+    for index, finding in enumerate(FINDING_ORDER, 1):
+        entries[finding] = report_finding_entry(
+            index,
+            f"finding-{finding}",
+            TITLES[finding],
+            "finding",
+            finding,
+        )
     return entries
 
 
@@ -86,12 +80,7 @@ class InventoryReportChain(unittest.TestCase):
         self.home.mkdir()
         self.inventory = self.root / "assetlist.jsonl"
 
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeKB)
-        self.server.keys, self.server.typ = seeded_definitions()
-        self.server.entries = {"finding": finding_entries()}
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        self.addCleanup(self.stop_server)
+        self.entries = finding_entries()
         self.env = {
             "PATH": f"{BIN}:{TOOLS / 'scanparse/extensions'}:{os.environ['PATH']}",
             "HOME": str(self.home),
@@ -100,16 +89,9 @@ class InventoryReportChain(unittest.TestCase):
             "XDG_CACHE_HOME": str(self.home / "cache"),
             "TMPDIR": str(self.root),
             "LANG": "C.UTF-8",
-            "KNOWLEDGEBASE_URL": f"http://127.0.0.1:{self.server.server_port}",
-            "KNOWLEDGEBASE_TOKEN": "fixture-token",
-            "KNOWLEDGEBASE_CACHE": str(self.home / "kb-cache.sqlite"),
             "SCANPARSE_BIN": str(BIN / "scanparse"),
         }
-
-    def stop_server(self):
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join()
+        seed_entries(self.root, self.env, self.entries.values())
 
     def invoke(self, *args, input=None):
         return subprocess.run(

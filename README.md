@@ -10,8 +10,8 @@ in `conformance/`, and the first integration test exercises the
 Nessus-to-report chain using the sibling checkouts. The shared Go packages
 are `record` (records, problems, shared kinds, stream and emission), `extension`
 (discovery, description, compatibility and execution), `cli` (cobra and
-fang commands, help, completion and dispatch) and `term` (the terminal
-look). `tui/` is a separate Go module with the parts the Bubble Tea
+fang commands, help, completion and dispatch), `cpe` (one CPE parser and
+product-key rule for every consumer) and `term` (the terminal look). `tui/` is a separate Go module with the parts the Bubble Tea
 interfaces share: themes, keys, lists, forms, the palette and copying. It
 depends on `term`, so the interactive and command-line looks stay together,
 while the command-line tools stay free of Bubble Tea. Run its tests with
