@@ -15,6 +15,22 @@ on:
         description: Ref of the shared scripts
         type: string
         default: ""
+      report-repository:
+        description: Owner and repository containing the report sibling
+        type: string
+        default: ""
+      report-ref:
+        description: Ref of the report sibling
+        type: string
+        default: ""
+      prosecheck-repository:
+        description: Owner and repository containing the prosecheck sibling
+        type: string
+        default: ""
+      prosecheck-ref:
+        description: Ref of the prosecheck sibling
+        type: string
+        default: ""
     secrets:
       chainkit-read-token:
         description: Read access to chainkit when it is private
@@ -36,7 +52,31 @@ jobs:
           path: .chainkit-workflow-checkout
           token: ${{ secrets['chainkit-read-token'] || github.token }}
       - if: inputs.chainkit-repository != ''
-        run: mv .chainkit-workflow-checkout "$RUNNER_TEMP/chainkit"
+        run: |
+          mv .chainkit-workflow-checkout "$RUNNER_TEMP/chainkit"
+          ln -sfn "$RUNNER_TEMP/chainkit" ../chainkit
+      - if: inputs.report-repository != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.report-repository }}
+          ref: ${{ inputs.report-ref }}
+          path: .report-workflow-checkout
+          token: ${{ github.token }}
+      - if: inputs.report-repository != ''
+        run: |
+          mv .report-workflow-checkout "$RUNNER_TEMP/report"
+          ln -sfn "$RUNNER_TEMP/report" ../report
+      - if: inputs.prosecheck-repository != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.prosecheck-repository }}
+          ref: ${{ inputs.prosecheck-ref }}
+          path: .prosecheck-workflow-checkout
+          token: ${{ github.token }}
+      - if: inputs.prosecheck-repository != ''
+        run: |
+          mv .prosecheck-workflow-checkout "$RUNNER_TEMP/prosecheck"
+          ln -sfn "$RUNNER_TEMP/prosecheck" ../prosecheck
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -45,3 +85,4 @@ jobs:
       - run: scripts/check.sh
         env:
           CHAINKIT_DIR: ${{ inputs.chainkit-repository != '' && format('{0}/chainkit', runner.temp) || '' }}
+          CHAINKIT_CONFORMANCE: ${{ inputs.chainkit-repository != '' && format('{0}/chainkit/conformance/conformance.py', runner.temp) || '' }}
