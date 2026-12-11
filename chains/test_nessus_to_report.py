@@ -1,21 +1,16 @@
 """The phase 1 Nessus -> KB -> report and Nessus -> scope chains."""
 
 import collections
-import copy
-import http.server
 import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
-import textwrap
-import threading
 import unittest
 
 
 TOOLS = Path(__file__).resolve().parents[2]
 BIN = TOOLS / "bin"
-KB = TOOLS / "knowledgebase"
 SCAN = TOOLS / "scanparse/testdata/scans/pro-10.nessus"
 
 # (plugin ID, host, port, protocol), independent of the programs under test.
@@ -39,106 +34,74 @@ EXPECTED = [
 PLUGIN_IDS = {str(row[0]) for row in EXPECTED}
 
 
-def seeded_definitions():
-    """Serve the checked-in keys and emit templates, not rewritten copies."""
-    keys = {}
-    source = (KB / "seed/keys.yaml").read_text()
-    blocks = source.split("\n- name:")
-    first = blocks[0].removeprefix("- name:")
-    for block in [first, *blocks[1:]]:
-        lines = block.splitlines()
-        name = lines[0].strip()
-        key = {}
-        for line in lines[1:]:
-            line = line.strip()
-            if not line or ": " not in line:
-                continue
-            field, value = line.split(": ", 1)
-            key[field] = value.strip("'\"")
-        if not key.get("input"):
-            continue
-        key.update(kind="kb-key", schema_version=1, name=name)
-        keys[name] = key
+EXPORT_STAMP = "2026-12-09T12:00:00Z"
 
-    # The golden response supplies the other type fields; the emits themselves
-    # are taken from the live seed so this test notices changes to those
-    # templates.
-    typ = json.loads(
-        (KB / "internal/server/testdata/golden/type.json").read_text()
+
+def report_finding_entry(number, slug, title, key, value):
+    """One hand-written report-finding entry, independent of KB test data."""
+    return {
+        "kind": "kb-entry",
+        "schema_version": 1,
+        "id": f"kb_01jd{number:022d}",
+        "type": "report-finding",
+        "slug": slug,
+        "title": title,
+        "summary": "Invented content used by the chain test.",
+        "content": {
+            "severity": "info",
+            "description": "Invented finding used by the chain test.",
+            "remediation": "Apply the invented fix.",
+            "poc": "Run the invented proof of concept.",
+        },
+        "keys": {key: [value]},
+        "links": [],
+    }
+
+
+def seed_entries(root, env, entries, name="fixture-export.jsonl"):
+    """Import hand-written entries into the local KB, creating and seeding it."""
+    entries = list(entries)
+    path = root / name
+    header = {
+        "kind": "kb-export",
+        "schema_version": 1,
+        "format": "kb-export",
+        "exported_at": EXPORT_STAMP,
+        "server": {"name": "knowledgebase", "version": "chainkit"},
+        "api": 1,
+        "cursor": len(entries),
+        "counts": {"types": 0, "keys": 0, "entries": len(entries)},
+    }
+    lines = [json.dumps(header)]
+    lines.extend(json.dumps(entry) for entry in entries)
+    path.write_text("\n".join(lines) + "\n")
+    result = subprocess.run(
+        [str(BIN / "knowledgebase"), "import", str(path)],
+        cwd=root,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
-    types = (KB / "seed/types/report-finding.yaml").read_text()
-    for emit, end in (("finding", "  - name: table\n"), ("table", "\nchecks:")):
-        block = types.split(f"  - name: {emit}\n", 1)[1].split(end, 1)[0]
-        template = block.split("    template: |\n", 1)[1]
-        item = next(e for e in typ["emits"] if e["name"] == emit)
-        item["template"] = textwrap.dedent(template).strip() + "\n"
-    return keys, typ
+    if result.returncode != 0:
+        raise AssertionError(
+            f"knowledgebase import failed: {result.stdout}\n{result.stderr}"
+        )
+    return {entry["slug"]: entry for entry in entries}
 
 
 def fixture_entries():
-    demo = [
-        json.loads(line)
-        for line in (KB / "seed/demo.jsonl").read_text().splitlines()
-    ]
-    original = next(e for e in demo if e["slug"] == "tls-weak-protocols")
     entries = {}
     for index, plugin in enumerate(sorted(PLUGIN_IDS), 1):
-        entry = copy.deepcopy(original)
-        entry.update(
-            id=f"kb_01jd{index:022d}",
-            slug=f"fixture-{plugin}",
-            title=f"Fixture finding {plugin}",
-            status="published",
+        entry = report_finding_entry(
+            index,
+            f"fixture-{plugin}",
+            f"Fixture finding {plugin}",
+            "nessus.plugin_id",
+            plugin,
         )
-        entry["keys"] = {"nessus.plugin_id": [plugin]}
         entries[plugin] = entry
     return entries
-
-
-class FakeKB(http.server.BaseHTTPRequestHandler):
-    def log_message(self, _format, *args):
-        pass
-
-    def respond(self, value, status=200):
-        data = json.dumps(value).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def do_GET(self):
-        if self.path.startswith("/api/v1/keys/"):
-            name = self.path.removeprefix("/api/v1/keys/")
-            self.respond(self.server.keys[name])
-        elif self.path == "/api/v1/types/report-finding":
-            self.respond(self.server.typ)
-        else:
-            self.respond({"error": "unexpected GET " + self.path}, 500)
-
-    def do_POST(self):
-        if self.path != "/api/v1/lookup":
-            self.respond({"error": "unexpected POST " + self.path}, 500)
-            return
-        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        key = data.get("key")
-        if key not in self.server.keys or data.get("type") != "report-finding":
-            self.respond({"error": "unexpected lookup"}, 500)
-            return
-        entries = self.server.entries.get(key, {})
-        self.respond(
-            {
-                "matches": [
-                    {
-                        "value": value,
-                        "entries": (
-                            [entries[value]] if value in entries else []
-                        ),
-                    }
-                    for value in data["values"]
-                ]
-            }
-        )
 
 
 def records(data):
@@ -166,12 +129,7 @@ class NessusReportChain(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.home = self.root / "home"
         self.home.mkdir()
-        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeKB)
-        self.server.keys, self.server.typ = seeded_definitions()
-        self.server.entries = {"nessus.plugin_id": fixture_entries()}
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        self.addCleanup(self.stop_server)
+        self.entries = fixture_entries()
         self.env = {
             "PATH": f"{BIN}:{TOOLS / 'scanparse/extensions'}:{os.environ['PATH']}",
             "HOME": str(self.home),
@@ -180,18 +138,11 @@ class NessusReportChain(unittest.TestCase):
             "XDG_CACHE_HOME": str(self.home / "cache"),
             "TMPDIR": str(self.root),
             "LANG": "C.UTF-8",
-            "KNOWLEDGEBASE_URL": f"http://127.0.0.1:{self.server.server_port}",
-            "KNOWLEDGEBASE_TOKEN": "fixture-token",
-            "KNOWLEDGEBASE_CACHE": str(self.home / "kb-cache.sqlite"),
             "SCANPARSE_BIN": str(BIN / "scanparse"),
         }
+        seed_entries(self.root, self.env, self.entries.values())
         self.truncated = self.root / "truncated.nessus"
         self.truncated.write_bytes(SCAN.read_bytes()[:-40])
-
-    def stop_server(self):
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join()
 
     def command(self, *args):
         result = subprocess.run(
@@ -287,7 +238,6 @@ class NessusReportChain(unittest.TestCase):
                 [
                     str(BIN / "knowledgebase"), "match", "--key", "nessus.plugin_id",
                     "--type", "report-finding", "--emit", "finding",
-                    "--published-only",
                 ],
                 [str(BIN / "report"), "scope", "match", "--report", str(report)],
                 [str(BIN / "report"), "finding", "add", "--report", str(report)],
@@ -309,7 +259,7 @@ class NessusReportChain(unittest.TestCase):
             self.assertIn(plugin, PLUGIN_IDS)
             self.assertNotIn(plugin, actual)
             self.assertEqual(
-                knowledgebase["id"], self.server.entries["nessus.plugin_id"][plugin]["id"]
+                knowledgebase["id"], self.entries[plugin]["id"]
             )
             actual[plugin] = collections.Counter()
             for target in finding["targets"]:
