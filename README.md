@@ -73,7 +73,9 @@ and 3 when a check could not be made: what cannot be judged is reported as
 blocked, never quietly passed. The cases needing input come from a fixture
 spec, whose format is documented at the top of `conformance.py`; the specs in
 `conformance/specs/` use the sibling repositories' own fixtures, and the role
-each case names is the claim being tested. `conformance/test_conformance.py`
+each case names is the claim being tested. A spec says `"report_format": true`
+only for report, so the runner fails any other tool that advertises `format`
+and fails report when its advertisement omits it (N1/S7). `conformance/test_conformance.py`
 tests the runner itself against `conformance/testdata/fake`, a deliberately
 conformant tool that can be told to break one promise at a time.
 

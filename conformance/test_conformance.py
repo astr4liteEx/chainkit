@@ -97,6 +97,18 @@ class MetadataTests(Fixture):
     def test_extension_output_does_not_belong_in_the_host_advertisement(self):
         self.assertEqual(self.metadata("extension-output").failed, [])
 
+    def test_only_report_advertises_format(self):
+        self.assert_rules(self.metadata("version-format"), "S2.16")
+        self.assertTrue(any("only report" in item
+                            for item in self.metadata("version-format").failed))
+
+    def test_report_must_advertise_its_format(self):
+        results = conformance.Results()
+        conformance.metadata(self.box(), results, report_format=True)
+        self.assert_rules(results, "S2.16")
+        self.assertTrue(any("report must advertise" in item
+                            for item in results.failed))
+
     def test_missing_schema_is_reported_as_blocked(self):
         results = conformance.Results()
         with mock.patch("pathlib.Path.read_text", side_effect=FileNotFoundError("missing")):
@@ -333,6 +345,10 @@ class SpecTests(unittest.TestCase):
     def test_truncate_cuts_the_good_input(self):
         spec = self.load(self.source())
         self.assertEqual(spec["sources"][0]["_truncated"], b"item a\n")
+
+    def test_report_format_must_be_a_boolean(self):
+        with self.assertRaises(ValueError):
+            self.load({"report_format": "yes"})
 
     def test_bad_cases_are_refused(self):
         bad = {
