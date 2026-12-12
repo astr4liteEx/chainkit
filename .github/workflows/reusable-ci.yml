@@ -31,6 +31,22 @@ on:
         description: Ref of the prosecheck sibling
         type: string
         default: ""
+      knowledgebase-repository:
+        description: Owner and repository containing the knowledgebase sibling
+        type: string
+        default: ""
+      knowledgebase-ref:
+        description: Ref of the knowledgebase sibling
+        type: string
+        default: ""
+      sources-repository:
+        description: Owner and repository containing the sources sibling
+        type: string
+        default: ""
+      sources-ref:
+        description: Ref of the sources sibling
+        type: string
+        default: ""
     secrets:
       chainkit-read-token:
         description: Read access to chainkit when it is private
@@ -77,6 +93,28 @@ jobs:
         run: |
           mv .prosecheck-workflow-checkout "$RUNNER_TEMP/prosecheck"
           ln -sfn "$RUNNER_TEMP/prosecheck" ../prosecheck
+      - if: inputs.knowledgebase-repository != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.knowledgebase-repository }}
+          ref: ${{ inputs.knowledgebase-ref }}
+          path: .knowledgebase-workflow-checkout
+          token: ${{ github.token }}
+      - if: inputs.knowledgebase-repository != ''
+        run: |
+          mv .knowledgebase-workflow-checkout "$RUNNER_TEMP/knowledgebase"
+          ln -sfn "$RUNNER_TEMP/knowledgebase" ../knowledgebase
+      - if: inputs.sources-repository != ''
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.sources-repository }}
+          ref: ${{ inputs.sources-ref }}
+          path: .sources-workflow-checkout
+          token: ${{ github.token }}
+      - if: inputs.sources-repository != ''
+        run: |
+          mv .sources-workflow-checkout "$RUNNER_TEMP/sources"
+          ln -sfn "$RUNNER_TEMP/sources" ../sources
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
