@@ -84,6 +84,17 @@ jobs:
         run: |
           mv .prosecheck-workflow-checkout "$RUNNER_TEMP/prosecheck"
           ln -sfn "$RUNNER_TEMP/prosecheck" ../prosecheck
+      # Conformance specs resolve siblings as $RUNNER_TEMP/<name>. The caller
+      # repository only exists in GITHUB_WORKSPACE, so link it there. Never
+      # replace a named sibling checkout already at the same path.
+      - name: Link caller checkout into RUNNER_TEMP
+        run: |
+          target="$RUNNER_TEMP/${GITHUB_REPOSITORY#*/}"
+          if [ -e "$target" ] || [ -L "$target" ]; then
+            echo "::error::$target already exists; refusing to replace it"
+            exit 1
+          fi
+          ln -sfn "$GITHUB_WORKSPACE" "$target"
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.5'
