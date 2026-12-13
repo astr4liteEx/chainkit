@@ -5,7 +5,7 @@ go 1.27.0
 require (
 	charm.land/bubbletea/v2 v2.2.0
 	charm.land/lipgloss/v2 v2.0.1
-	github.com/astr4liteEx/chainkit v0.0.0
+	github.com/astr4liteEx/chainkit v0.1.0
 	github.com/charmbracelet/x/ansi v0.12.0
 	gopkg.in/yaml.v3 v3.0.1
 )

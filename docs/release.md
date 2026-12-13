@@ -10,9 +10,10 @@ on one commit: `v0.1.0` for the root module and `tui/v0.1.0` for the nested
   `v0.1.0`.
 - Release a clean tree. `scripts/check.sh` passes, and `scripts/check-dev.sh`
   passes when the sibling checkouts are present.
-- `tui/go.mod` must require the root module at the release version and must
-  not replace it with `../`; otherwise a consumer of `tui/v0.1.0` inherits the
-  placeholder.
+- `tui/go.mod` must require the root module at the release version, not a
+  `v0.0.0` placeholder; otherwise a consumer of `tui/v0.1.0` cannot resolve
+  the root module. Keep the `replace` with `../`: Go ignores it in consumers,
+  and chainkit's own `tui` tests need it before the root tag exists.
 - Write the annotated tag message with the version, the commit and what the
   release contains.
 

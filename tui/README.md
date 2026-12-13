@@ -10,14 +10,17 @@ and `Item.Data` keeps the caller's record. Terminal text is cleaned and
 measured through `chainkit/term`; severities and states use the same words and
 colours as the command line (T2.11, T3.1–T3.4).
 
-A consuming module adds a local replace for both modules, since `tui` is
-nested in `chainkit`:
+A consuming module requires both released modules, since `tui` is nested in
+`chainkit` and tagged separately (`v0.1.0` and `tui/v0.1.0`):
 
 ```
-require (
-	github.com/astr4liteEx/chainkit v0.0.0
-	github.com/astr4liteEx/chainkit/tui v0.0.0
-)
+go get github.com/astr4liteEx/chainkit@v0.1.0
+go get github.com/astr4liteEx/chainkit/tui@v0.1.0
+```
+
+To develop against a sibling checkout instead, add local replaces:
+
+```
 replace github.com/astr4liteEx/chainkit => ../chainkit
 replace github.com/astr4liteEx/chainkit/tui => ../chainkit/tui
 ```
