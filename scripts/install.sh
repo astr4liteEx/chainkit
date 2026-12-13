@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 # Install the binaries described by .chainkit/package.sh from source or archive.
+# Re-run under bash when started as `sh install.sh`; nothing above this line
+# may use bash-only syntax.
+if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 set -euo pipefail
 
 fail() { echo "install.sh: $*" >&2; exit 2; }

@@ -93,6 +93,10 @@ class PackagingTests(unittest.TestCase):
         root = unpacked / name
         run("bash", root / "install.sh", "--bin-dir", bindir)
         self.assertEqual(run(bindir / "tool").stdout, "snapshot\n")
+        # `sh install.sh` re-runs itself under bash.
+        other = self.base / "archive-bin-sh"
+        run("sh", root / "install.sh", "--bin-dir", other)
+        self.assertEqual(run(other / "tool").stdout, "snapshot\n")
 
     def test_source_install_and_select_validation(self):
         bindir = self.base / "source-bin"
