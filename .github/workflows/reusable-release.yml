@@ -61,7 +61,9 @@ jobs:
           path: .chainkit-workflow-checkout
           token: ${{ secrets['chainkit-read-token'] || github.token }}
       # Put the dependency outside the source tree before its clean-tree check.
-      - run: mv .chainkit-workflow-checkout "$RUNNER_TEMP/chainkit"
+      - run: |
+          mv .chainkit-workflow-checkout "$RUNNER_TEMP/chainkit"
+          ln -sfn "$RUNNER_TEMP/chainkit" ../chainkit
       - if: inputs.report-repository != ''
         uses: actions/checkout@v4
         with:
@@ -103,6 +105,9 @@ jobs:
           CHAINKIT_DIR: ${{ runner.temp }}/chainkit
       - if: inputs.publish
         run: |
+          # actions/checkout can leave the pushed tag lightweight; fetch the
+          # annotated tag object so its message becomes the release notes.
+          git fetch --force origin "refs/tags/$GITHUB_REF_NAME:refs/tags/$GITHUB_REF_NAME"
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
             --title "$RELEASE_NAME $GITHUB_REF_NAME" \
             --notes "$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")"
